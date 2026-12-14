@@ -1,0 +1,22 @@
+# Phase 2 Verification Evidence — api-gateway
+
+- Date: 2026-12-15
+- Tasks: `T-04` (`R-02` Gateway + cross-service JWT enforcement)
+- Implemented files (`services/api-gateway`):
+  - Dependencies: `pom.xml` (`spring-cloud-starter-gateway-server-webflux`, `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-actuator`, `spring-boot-starter-test`, `spring-boot-starter-security-test`)
+  - Config: `application.yml` (env-driven `USER_SERVICE_URL`, `PRODUCT_SERVICE_URL`, `INVENTORY_SERVICE_URL`, `ORDER_SERVICE_URL`, `JWT_JWK_SET_URI`, `CORS_ALLOWED_ORIGINS`, bounded `httpclient` timeouts), `AppJwtProperties`, `AppCorsProperties`, `SecurityConfig` (WebFlux RS256 JWT decoder, `ROLE_<role>` converter, CORS policy, public catalog/auth routes, `/api/v1/admin/**` `ADMIN` guard, `/internal/**` `denyAll()`, JSON 401/403 handlers)
+  - Filters & Errors: `CorrelationIdWebFilter` (`X-Correlation-Id` request/response propagation), `GatewayErrorWebExceptionHandler` (structured JSON for `503`/`504`/`502`/`404`)
+  - Docker Compose (`docker-compose.yml`): added `JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json` to `product-service`, `inventory-service`, `order-service`, and `api-gateway` for `--profile app` container runs
+- Passed checks:
+  - `.\mvnw.cmd test` across all modules (`api-gateway`, `user-service`, `product-service`, `inventory-service`, `order-service`, `email-service`, `ecommerce-platform-aggregator`): `BUILD SUCCESS` (`api-gateway`: `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0` across `ApiGatewayApplicationTests` [1] and `GatewayRoutingAndSecurityTest` [1] covering CORS preflight, anonymous catalog/auth routing, `X-Correlation-Id` propagation, 401 anonymous, 403 `CUSTOMER` on `/api/v1/admin/**`, 403 on `/internal/**`, `ADMIN` routing, and `503 UPSTREAM_UNAVAILABLE` JSON).
+  - Live multi-service run through `api-gateway` (`8080`) routing to `user-service` (`8081`), `product-service` (`8082`), `inventory-service` (`8083`), and `order-service` (`8084`):
+    - `GET /actuator/health` -> `200 UP` with `X-Correlation-Id`
+    - `GET /api/v1/categories`, `GET /api/v1/products` -> `200`
+    - `POST /api/v1/auth/register` -> `201` (live JWT issued by `user-service`)
+    - `GET /api/v1/users/me` -> `200` (JWT verified by Gateway via `user-service` JWKS)
+    - `GET /api/v1/cart` (anon) -> `401`, (`CUSTOMER` JWT) -> `200`
+    - `POST /api/v1/admin/products` (`CUSTOMER` JWT) -> `403 FORBIDDEN`
+    - `POST /internal/products/bulk` -> `403 FORBIDDEN` (blocked at Gateway)
+    - Smoke user cleaned from `user_db` and verification queue purged.
+- Remaining scope:
+  - React + Motion frontend (`frontend/`, `T-13`) and full Docker stack concurrency/failure-compensation matrix (`T-14`).

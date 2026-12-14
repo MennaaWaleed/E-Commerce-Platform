@@ -179,6 +179,7 @@ services:
       PRODUCT_DB_USER: ${PRODUCT_DB_USER:-ecommerce_product}
       PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-ecommerce_product_dev}
       INVENTORY_SERVICE_URL: http://inventory-service:8083
+      JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
     depends_on:
       product-db:
         condition: service_healthy
@@ -207,6 +208,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+      JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
     depends_on:
       inventory-db:
         condition: service_healthy
@@ -239,6 +241,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+      JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
     depends_on:
       order-db:
         condition: service_healthy
@@ -300,6 +303,7 @@ services:
       PRODUCT_SERVICE_URL: http://product-service:8082
       INVENTORY_SERVICE_URL: http://inventory-service:8083
       ORDER_SERVICE_URL: http://order-service:8084
+      JWT_JWK_SET_URI: http://user-service:8081/.well-known/jwks.json
     depends_on:
       user-service:
         condition: service_healthy
