@@ -1,0 +1,25 @@
+# Phase 2 Verification Evidence — order-service
+
+- Date: 2026-12-15
+- Tasks: `T-07` (`R-05`), `T-09` (`R-06`), `T-10` (`R-07`), `T-11` (`R-08`)
+- Implemented files (`services/order-service`):
+  - Dependencies: `pom.xml` (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, `flyway-database-postgresql`, `postgresql`, `spring-boot-starter-validation`, `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-amqp`, `spring-boot-starter-actuator`, test starters)
+  - Schema Migration: `V2__add_customer_email_to_orders.sql` (adds nullable `customer_email` snapshot column to `orders` for admin-triggered email notifications)
+  - Config: `application.yml` (env-driven `ORDER_DB_*`, `RABBITMQ_*`, `JWT_JWK_SET_URI`/`JWT_PUBLIC_KEY_PEM`, `PRODUCT_SERVICE_URL`, `INVENTORY_SERVICE_URL`, `APP_RABBIT_*`, `APP_IDEMPOTENCY_TTL_HOURS`, `ddl-auto: validate`, `open-in-view: false`), `AppJwtProperties`, `AppProductProperties`, `AppInventoryProperties`, `AppRabbitProperties`, `AppIdempotencyProperties`, `RestClientConfig`, `RabbitConfig`, `SecurityConfig`, `HibernateJsonConfig` (wires Hibernate JSONB `FormatMapper` to Spring's Jackson 3 `ObjectMapper` for `Instant` + Java record support)
+  - Domain & Persistence: `Cart`, `CartItem`, `Order`, `OrderItem`, `OrderStatus`, `ShippingAddress`, `IdempotencyRecord`, `IdempotencyStatus`, `CartRepository`, `OrderRepository`, `IdempotencyRecordRepository`
+  - Clients & Events: `ProductClient`, `InventoryClient`, `OrderConfirmedEvent`, `OrderCancelledEvent`, `OrderStatusChangedEvent`, `InventoryReleaseRequestedEvent`, `OrderEventPublisher` (`@TransactionalEventListener(AFTER_COMMIT)` + direct rollback compensation)
+  - Services & Controllers: `CartService`, `CheckoutService` (`TransactionTemplate` short transactions, SHA-256 payload hashing, compensating HTTP + RabbitMQ release), `OrderService`, `CartController`, `OrderController`, `AdminOrderController`, `GlobalExceptionHandler`
+- Passed checks:
+  - `.\mvnw.cmd test` across all modules (`api-gateway`, `user-service`, `product-service`, `inventory-service`, `order-service`, `email-service`, `ecommerce-platform-aggregator`): `BUILD SUCCESS` (`order-service`: `Tests run: 11, Failures: 0, Errors: 0, Skipped: 0` across `OrderAndCartControllerTest` [2], `OrderServiceApplicationTests` [1], `CartServiceTest` [2], `CheckoutServiceTest` [4], `OrderServiceTest` [2]).
+  - Live end-to-end run against `order_db` (`5436`, Flyway v2 + `ddl-auto: validate`), live `product-service` (`8082`), live `inventory-service` (`8083`), and RabbitMQ (`5672`):
+    - `GET /actuator/health` -> `200 UP`
+    - `POST /api/v1/cart/items` (`qty=2`) -> `200` (`subtotal=800.00`), exceeding stock -> `409 INSUFFICIENT_STOCK`
+    - `POST /api/v1/orders/checkout` (unverified JWT) -> `403 EMAIL_NOT_VERIFIED`
+    - `POST /api/v1/orders/checkout` (verified JWT, `Idempotency-Key`) -> `201 CONFIRMED`, `inventory_db` `available_qty` decremented `3 -> 1`
+    - Replay `POST /api/v1/orders/checkout` with same `Idempotency-Key` -> `201` same `orderId`, `available_qty` stayed `1`
+    - `POST /api/v1/orders/{id}/cancel` -> `200 CANCELLED`, live `inventory-service` consumed `order.cancelled` and restored `available_qty` `1 -> 3`
+    - `PATCH /api/v1/admin/orders/{cancelled}/status` -> `409 INVALID_ORDER_TRANSITION`
+    - Order #2: `CONFIRMED -> PROCESSING -> SHIPPED -> DELIVERED` (`200`), customer cancel on `SHIPPED` -> `409 ORDER_NOT_CANCELLABLE`
+    - Smoke DB rows cleaned from `order_db`, `inventory_db`, and `product_db`.
+- Remaining scope (outside `order-service`):
+  - `api-gateway` (`T-04`), React + Motion frontend (`T-13`), and full-stack Docker concurrency/compensation test matrix (`T-14`).

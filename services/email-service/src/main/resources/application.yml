@@ -1,0 +1,70 @@
+server:
+  port: ${SERVER_PORT:8085}
+
+spring:
+  application:
+    name: email-service
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${EMAIL_DB_HOST:localhost}:${EMAIL_DB_PORT:5437}/${EMAIL_DB_NAME:email_db}
+    username: ${EMAIL_DB_USER}
+    password: ${EMAIL_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000ms
+          multiplier: 2.0
+          max-interval: 5000ms
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+
+app:
+  mail:
+    from-address: ${APP_MAIL_FROM:no-reply@ecommerce.local}
+  rabbit:
+    exchange: ${APP_RABBIT_EXCHANGE:ecommerce.events}
+    dead-letter-exchange: ${APP_RABBIT_DLX:ecommerce.dlx}
+    queue: ${APP_RABBIT_EMAIL_QUEUE:email-service.notifications}
+    dlq: ${APP_RABBIT_EMAIL_DLQ:email-service.notifications.dlq}
+    dlq-routing-key: ${APP_RABBIT_EMAIL_DLQ_ROUTING_KEY:email.dlq}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized

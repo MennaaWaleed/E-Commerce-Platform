@@ -1,0 +1,23 @@
+# Phase 0 Skeleton & Infrastructure Verification Evidence
+
+- Date: 2026-12-14
+- Task: `T-02` (`R-01`)
+- Verified toolchain:
+  - Java: `17.0.12` (`C:\Program Files\Java\jdk-17`)
+  - Maven Wrapper: generated via IntelliJ bundled Maven `3.9.11` (`mvnw` / `mvnw.cmd` + `.mvn/wrapper/`)
+  - Spring Boot: `4.0.10`
+  - Spring Cloud BOM (`api-gateway`): `2025.1.5` (`spring-cloud-starter-gateway-server-webflux`)
+  - Docker: Docker Compose (`ecommerce-platform` project)
+- Passed checks (re-verified after rename to `E-Commerce Platform` / `ecommerce-platform` / `com.ecommerce.*`):
+  - `.\mvnw.cmd clean test` across all 6 services (`com.ecommerce:*`) + root aggregator (`com.ecommerce:ecommerce-platform-aggregator`): `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0` per module (`api-gateway`, `user-service`, `product-service`, `inventory-service`, `order-service`, `email-service`), `BUILD SUCCESS`.
+  - `.\mvnw.cmd -f services\user-service\pom.xml test`: `BUILD SUCCESS` (verifies independent per-service build, baseline check).
+  - `docker compose config -q`: exit code `0`.
+  - `docker compose up -d --wait`: all 6 infrastructure containers reached `healthy` state:
+    - `ecommerce-platform-user-db` (`5433->5432`, `user_db:ecommerce_user`)
+    - `ecommerce-platform-product-db` (`5434->5432`, `product_db:ecommerce_product`)
+    - `ecommerce-platform-inventory-db` (`5435->5432`, `inventory_db:ecommerce_inventory`)
+    - `ecommerce-platform-order-db` (`5436->5432`, `order_db:ecommerce_order`)
+    - `ecommerce-platform-rabbitmq` (`5672`, `15672`, `rabbitmq:3.13-management-alpine`)
+    - `ecommerce-platform-mailpit` (`1025`, `8025`, `axllent/mailpit:v1.21`)
+- Remaining unrun (deferred to later phases):
+  - Container image builds (`docker compose --profile app build`) and end-to-end runtime (`T-03`..`T-14`).

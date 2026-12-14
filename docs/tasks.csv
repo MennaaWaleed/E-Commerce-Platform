@@ -1,0 +1,15 @@
+task,requirement,owner,state,criterion,result,evidence
+T-01,R-01,documentation-manager,done,Approved Arabic SPEC and proposed ARCHITECTURE recorded inside E-Commerce-Platform/docs,pass,planning-baseline.md
+T-02,R-01,devops-engineer,done,Docker Compose runs isolated Postgres DBs plus RabbitMQ and Mailpit cleanly,pass,phase0-skeleton.md
+T-03,R-01,backend-developer,done,User registration and email verification via RabbitMQ + Mailpit pass integration tests,pass,email-service-phase2.md
+T-04,R-02,backend-developer,active,JWT login and role/verified claims enforced across Gateway and services,unrun,user-service-phase2.md
+T-05,R-03,backend-developer,done,Product catalog search/filter and bulk Inventory availability with fallback pass tests,pass,inventory-service-phase2.md
+T-06,R-04,backend-developer,done,Admin CRUD on categories/products/stock rejects non-admin (403) and negative qty (422),pass,inventory-service-phase2.md
+T-07,R-05,backend-developer,done,Cart add/update/remove/view enforces active products and authoritative pricing,pass,order-service-phase2.md
+T-08,R-06,database-engineer,done,Inventory DB schema enforces CHECK(available_qty>=0) and ascending product lock order,pass,inventory-service-phase2.md
+T-09,R-06,backend-developer,done,Checkout prevents concurrent last-unit oversell and replays same Idempotency-Key safely,pass,order-service-phase2.md
+T-10,R-07,backend-developer,done,Eligible order cancellation updates status and idempotently restores stock via RabbitMQ,pass,order-service-phase2.md
+T-11,R-08,backend-developer,done,Admin order status transitions enforce valid state machine and publish change events,pass,order-service-phase2.md
+T-12,R-09,backend-developer,done,Email service consumes events with retry + DLQ + eventId deduplication,pass,email-service-phase2.md
+T-13,R-03,frontend-developer,planned,React + Motion storefront and Admin UI cover responsive states and reduced motion,unrun,
+T-14,R-06,qa-engineer,planned,End-to-end concurrency and failure-compensation matrix passes against Docker stack,unrun,

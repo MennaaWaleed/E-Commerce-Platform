@@ -1,0 +1,57 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: order-service
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../../.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${ORDER_DB_HOST:localhost}:${ORDER_DB_PORT:5436}/${ORDER_DB_NAME:order_db}
+    username: ${ORDER_DB_USER}
+    password: ${ORDER_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+
+app:
+  jwt:
+    jwk-set-uri: ${JWT_JWK_SET_URI:http://localhost:8081/.well-known/jwks.json}
+    public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
+  product:
+    base-url: ${PRODUCT_SERVICE_URL:http://localhost:8082}
+    connect-timeout-ms: ${PRODUCT_CONNECT_TIMEOUT_MS:1500}
+    read-timeout-ms: ${PRODUCT_READ_TIMEOUT_MS:3000}
+  inventory:
+    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8083}
+    connect-timeout-ms: ${INVENTORY_CONNECT_TIMEOUT_MS:1500}
+    read-timeout-ms: ${INVENTORY_READ_TIMEOUT_MS:3000}
+  rabbit:
+    exchange: ${APP_RABBIT_EXCHANGE:ecommerce.events}
+  idempotency:
+    ttl-hours: ${APP_IDEMPOTENCY_TTL_HOURS:24}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized

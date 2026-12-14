@@ -1,0 +1,26 @@
+# Phase 2 Verification Evidence — product-service
+
+- Date: 2026-12-15
+- Tasks: `T-05` (`R-03`), `T-06` (`R-04` product & category scope)
+- Implemented files (`services/product-service`):
+  - Dependencies: `pom.xml` (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, `flyway-database-postgresql`, `postgresql`, `spring-boot-starter-validation`, `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-actuator`, `spring-boot-starter-test`, `spring-boot-starter-webmvc-test`, `spring-boot-starter-security-test`)
+  - Config: `application.yml` (env-driven `PRODUCT_DB_*`, `JWT_JWK_SET_URI`/`JWT_PUBLIC_KEY_PEM`, `INVENTORY_SERVICE_URL` + bounded timeouts, `ddl-auto: validate`, `open-in-view: false`), `AppJwtProperties`, `AppInventoryProperties`, `RestClientConfig`, `SecurityConfig`
+  - Domain & Persistence: `Category`, `Product`, `CategoryRepository`, `ProductRepository`, `ProductSpecifications` (`storefrontFilter`, `adminFilter`)
+  - Inventory Client: `InventoryClient`, `InventoryAvailabilityItem`, `InventoryAvailabilityStatus` (`UNKNOWN` graceful degradation when `inventory-service` is unreachable)
+  - Services & Helpers: `CatalogService`, `AdminCatalogService`, `SlugUtils`
+  - Controllers & Error Handling: `CatalogController` (`/api/v1/categories`, `/api/v1/products`, `/api/v1/products/{productId}`), `AdminCatalogController` (`/api/v1/admin/categories/**`, `/api/v1/admin/products/**`), `InternalProductController` (`/internal/products/bulk`), `GlobalExceptionHandler`
+- Passed checks:
+  - `.\mvnw.cmd test` across all modules (`api-gateway`, `user-service`, `product-service`, `inventory-service`, `order-service`, `email-service`, `ecommerce-platform-aggregator`): `BUILD SUCCESS` (`product-service`: `Tests run: 14, Failures: 0, Errors: 0, Skipped: 0` across `InventoryClientTest` [3], `CatalogAndAdminControllerTest` [4], `ProductServiceApplicationTests` [1], `AdminCatalogServiceTest` [3], `CatalogServiceTest` [3]).
+  - Live run of packaged `product-service-0.1.0-SNAPSHOT.jar` against PostgreSQL `product_db` (`localhost:5434`, Flyway + `ddl-auto: validate`) with ephemeral RS256 test JWTs and unreachable `inventory-service` (`http://localhost:18999`):
+    - `GET /actuator/health` -> `200` (`UP`)
+    - `GET /api/v1/categories` (anon) -> `200`
+    - `POST /api/v1/admin/categories` (anon) -> `401 UNAUTHORIZED`, (`CUSTOMER` JWT) -> `403 FORBIDDEN`, (`ADMIN` JWT) -> `201`
+    - `POST /api/v1/admin/products` (`ADMIN` JWT, negative price) -> `422 INVALID_PRICE`
+    - `POST /api/v1/admin/products` (`ADMIN` JWT, valid) -> `201` (`currency=EGP`)
+    - `POST /api/v1/admin/products` (`ADMIN` JWT, duplicate SKU) -> `409 PRODUCT_SKU_EXISTS`
+    - `GET /api/v1/products?q=tactile&categorySlug=...&sort=price_asc` -> `200` (`availabilityStatus=UNKNOWN` graceful degradation)
+    - `POST /internal/products/bulk` -> `200` (`active=true`)
+    - `PATCH /api/v1/admin/products/{id}/status` (`active=false`) -> `200`, followed by `GET /api/v1/products/{id}` -> `404 PRODUCT_NOT_FOUND`
+    - Smoke test category and product rows cleaned from `product_db`.
+- Remaining scope (outside `product-service`):
+  - Live bulk availability integration with `inventory-service` (`POST /internal/inventory/availability`, `T-05`) and Admin stock management endpoints (`T-06` inventory side).

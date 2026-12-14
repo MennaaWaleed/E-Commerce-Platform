@@ -1,0 +1,25 @@
+# Phase 2 Verification Evidence — inventory-service
+
+- Date: 2026-12-15
+- Tasks: `T-08` (`R-06`), `T-05` (`R-03` live bulk availability integration), `T-06` (`R-04` admin stock side), `T-10` (`R-07` inventory consumer side)
+- Implemented files (`services/inventory-service`):
+  - Dependencies: `pom.xml` (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-flyway`, `flyway-database-postgresql`, `postgresql`, `spring-boot-starter-validation`, `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-amqp`, `spring-boot-starter-actuator`, test starters)
+  - Config: `application.yml` (env-driven `INVENTORY_DB_*`, `RABBITMQ_*`, `JWT_JWK_SET_URI`/`JWT_PUBLIC_KEY_PEM`, `APP_RABBIT_*`, `ddl-auto: validate`, `default-requeue-rejected: false`, retry `max-attempts: 3`), `AppJwtProperties`, `AppRabbitProperties`, `SecurityConfig`, `RabbitConfig` (`ecommerce.events`, `ecommerce.dlx`, `inventory-service.order-events`, `inventory-service.order-events.dlq`)
+  - Domain & Persistence: `StockItem`, `ReservationStatus`, `StockReservation`, `StockReservationItem`, `ProcessedEvent`, `StockItemRepository` (`PESSIMISTIC_WRITE` ordered by `productId ASC`), `StockReservationRepository`, `ProcessedEventRepository`
+  - Services & Listener: `InventoryService` (bulk availability, ascending canonical UUID lock order, idempotent `reservation_key` reserve & release, `processed_events` deduplication), `AdminInventoryService`, `OrderCancellationListener`
+  - Controllers & Errors: `InternalInventoryController` (`/internal/inventory/availability`, `/reserve`, `/release`), `AdminInventoryController` (`/api/v1/admin/inventory/**`), `GlobalExceptionHandler`
+- Passed checks:
+  - `.\mvnw.cmd test` across all modules: `BUILD SUCCESS` (`inventory-service`: `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0` across `OrderCancellationListenerTest` [2], `InventoryControllerTest` [2], `InventoryServiceApplicationTests` [1], `AdminInventoryServiceTest` [2], `InventoryServiceTest` [6]).
+  - Live run against PostgreSQL `inventory_db` (`localhost:5435`, Flyway + `ddl-auto: validate`) and RabbitMQ (`localhost:5672`/`15672`):
+    - `GET /actuator/health` -> `200 UP`
+    - `PUT /api/v1/admin/inventory/{id}`: anonymous -> `401`, `CUSTOMER` JWT -> `403`, negative qty -> `422 INVALID_QUANTITY`, `ADMIN` JWT (`availableQty=1`) -> `200`
+    - `POST /internal/inventory/availability` -> `200`
+    - 10-thread parallel last-unit `POST /internal/inventory/reserve` race -> `1x200 DEDUCTED`, `9x409 OUT_OF_STOCK`, DB `available_qty=0`
+    - Idempotent `POST /internal/inventory/reserve` replay -> `200 DEDUCTED` (no extra deduction)
+    - `POST /internal/inventory/release` + replay -> `200 RELEASED`, DB `available_qty=1`
+    - RabbitMQ `order.cancelled` event -> stock restored to `1`; duplicate `eventId` -> deduplicated; poison payload without `eventId` -> routed to `inventory-service.order-events.dlq`
+    - Smoke DB rows and queues cleaned afterward.
+  - Live cross-service check (`product-service` on `8082` + `inventory-service` on `8083`):
+    - `GET /api/v1/products/{id}` and `GET /api/v1/products?q=...` returned `availableQty=5`, `inStock=true`, `availabilityStatus=IN_STOCK`; smoke rows cleaned afterward.
+- Remaining scope (outside `inventory-service`):
+  - `order-service` (`T-07`, `T-09`, `T-10` publisher, `T-11`), `api-gateway` (`T-04`), frontend (`T-13`), and full-stack concurrency matrix (`T-14`).

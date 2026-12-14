@@ -1,0 +1,330 @@
+name: ecommerce-platform
+
+services:
+  # ============================================================================
+  # Infrastructure Layer (Database per Service + RabbitMQ + Mailpit)
+  # ============================================================================
+  user-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-platform-user-db
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME:-user_db}
+      POSTGRES_USER: ${USER_DB_USER:-ecommerce_user}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:-ecommerce_user_dev}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${USER_DB_USER:-ecommerce_user} -d ${USER_DB_NAME:-user_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  product-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-platform-product-db
+    environment:
+      POSTGRES_DB: ${PRODUCT_DB_NAME:-product_db}
+      POSTGRES_USER: ${PRODUCT_DB_USER:-ecommerce_product}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD:-ecommerce_product_dev}
+    ports:
+      - "5434:5432"
+    volumes:
+      - product_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PRODUCT_DB_USER:-ecommerce_product} -d ${PRODUCT_DB_NAME:-product_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  inventory-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-platform-inventory-db
+    environment:
+      POSTGRES_DB: ${INVENTORY_DB_NAME:-inventory_db}
+      POSTGRES_USER: ${INVENTORY_DB_USER:-ecommerce_inventory}
+      POSTGRES_PASSWORD: ${INVENTORY_DB_PASSWORD:-ecommerce_inventory_dev}
+    ports:
+      - "5435:5432"
+    volumes:
+      - inventory_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${INVENTORY_DB_USER:-ecommerce_inventory} -d ${INVENTORY_DB_NAME:-inventory_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  order-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-platform-order-db
+    environment:
+      POSTGRES_DB: ${ORDER_DB_NAME:-order_db}
+      POSTGRES_USER: ${ORDER_DB_USER:-ecommerce_order}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD:-ecommerce_order_dev}
+    ports:
+      - "5436:5432"
+    volumes:
+      - order_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ORDER_DB_USER:-ecommerce_order} -d ${ORDER_DB_NAME:-order_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  email-db:
+    image: postgres:16-alpine
+    container_name: ecommerce-platform-email-db
+    environment:
+      POSTGRES_DB: ${EMAIL_DB_NAME:-email_db}
+      POSTGRES_USER: ${EMAIL_DB_USER:-ecommerce_email}
+      POSTGRES_PASSWORD: ${EMAIL_DB_PASSWORD:-ecommerce_email_dev}
+    ports:
+      - "5437:5432"
+    volumes:
+      - email_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EMAIL_DB_USER:-ecommerce_email} -d ${EMAIL_DB_NAME:-email_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: ecommerce-platform-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-ecommerce}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: ecommerce-platform-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025/api/v1/info"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ecommerce-platform-net
+
+  # ============================================================================
+  # Application Services (activate via: docker compose --profile app up -d)
+  # ============================================================================
+  user-service:
+    build:
+      context: ./services/user-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-user-service
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8081
+      USER_DB_HOST: user-db
+      USER_DB_PORT: 5432
+      USER_DB_NAME: ${USER_DB_NAME:-user_db}
+      USER_DB_USER: ${USER_DB_USER:-ecommerce_user}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD:-ecommerce_user_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+    depends_on:
+      user-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  product-service:
+    build:
+      context: ./services/product-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-product-service
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8082
+      PRODUCT_DB_HOST: product-db
+      PRODUCT_DB_PORT: 5432
+      PRODUCT_DB_NAME: ${PRODUCT_DB_NAME:-product_db}
+      PRODUCT_DB_USER: ${PRODUCT_DB_USER:-ecommerce_product}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD:-ecommerce_product_dev}
+      INVENTORY_SERVICE_URL: http://inventory-service:8083
+    depends_on:
+      product-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  inventory-service:
+    build:
+      context: ./services/inventory-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-inventory-service
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8083
+      INVENTORY_DB_HOST: inventory-db
+      INVENTORY_DB_PORT: 5432
+      INVENTORY_DB_NAME: ${INVENTORY_DB_NAME:-inventory_db}
+      INVENTORY_DB_USER: ${INVENTORY_DB_USER:-ecommerce_inventory}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:-ecommerce_inventory_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+    depends_on:
+      inventory-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  order-service:
+    build:
+      context: ./services/order-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-order-service
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8084
+      ORDER_DB_HOST: order-db
+      ORDER_DB_PORT: 5432
+      ORDER_DB_NAME: ${ORDER_DB_NAME:-order_db}
+      ORDER_DB_USER: ${ORDER_DB_USER:-ecommerce_order}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:-ecommerce_order_dev}
+      PRODUCT_SERVICE_URL: http://product-service:8082
+      INVENTORY_SERVICE_URL: http://inventory-service:8083
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+    depends_on:
+      order-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  email-service:
+    build:
+      context: ./services/email-service
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-email-service
+    profiles: ["app"]
+    environment:
+      SERVER_PORT: 8085
+      EMAIL_DB_HOST: email-db
+      EMAIL_DB_PORT: 5432
+      EMAIL_DB_NAME: ${EMAIL_DB_NAME:-email_db}
+      EMAIL_DB_USER: ${EMAIL_DB_USER:-ecommerce_email}
+      EMAIL_DB_PASSWORD: ${EMAIL_DB_PASSWORD:-ecommerce_email_dev}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-ecommerce}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-ecommerce_dev}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+    depends_on:
+      email-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+      dockerfile: Dockerfile
+    container_name: ecommerce-platform-api-gateway
+    profiles: ["app"]
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: 8080
+      USER_SERVICE_URL: http://user-service:8081
+      PRODUCT_SERVICE_URL: http://product-service:8082
+      INVENTORY_SERVICE_URL: http://inventory-service:8083
+      ORDER_SERVICE_URL: http://order-service:8084
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-platform-net
+
+volumes:
+  user_db_data:
+  product_db_data:
+  inventory_db_data:
+  order_db_data:
+  email_db_data:
+  rabbitmq_data:
+
+networks:
+  ecommerce-platform-net:
+    driver: bridge
