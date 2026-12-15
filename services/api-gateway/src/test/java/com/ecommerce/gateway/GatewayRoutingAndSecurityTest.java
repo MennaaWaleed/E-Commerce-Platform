@@ -134,8 +134,27 @@ class GatewayRoutingAndSecurityTest {
         assertThat(customerAdmin.statusCode()).isEqualTo(403);
         assertThat(customerAdmin.body()).contains("\"code\":\"FORBIDDEN\"");
 
-        // 5. ADMIN JWT accesses /api/v1/admin/products (200), but /internal/** is denied (403)
+        // 5. ADMIN JWT accesses /api/v1/admin/products (200), but customer cart/orders and /internal/** are denied (403)
         String adminJwt = signToken("ADMIN");
+        HttpResponse<String> adminCartDenied = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/cart"))
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(adminCartDenied.statusCode()).isEqualTo(403);
+        assertThat(adminCartDenied.body()).contains("\"code\":\"FORBIDDEN\"");
+
+        HttpResponse<String> adminOrdersDenied = client.send(
+                HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/orders/checkout"))
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
+        assertThat(adminOrdersDenied.statusCode()).isEqualTo(403);
+        assertThat(adminOrdersDenied.body()).contains("\"code\":\"FORBIDDEN\"");
         HttpResponse<String> adminProducts = client.send(
                 HttpRequest.newBuilder(URI.create(baseUrl + "/api/v1/admin/products"))
                         .header("Authorization", "Bearer " + adminJwt)

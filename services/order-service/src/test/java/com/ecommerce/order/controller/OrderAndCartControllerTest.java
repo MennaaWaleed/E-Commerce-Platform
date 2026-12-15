@@ -165,6 +165,18 @@ class OrderAndCartControllerTest {
                         .content("{\"status\":\"PROCESSING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PROCESSING"));
+
+        mockMvc.perform(get("/api/v1/cart").header("Authorization", "Bearer " + adminJwt))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        mockMvc.perform(post("/api/v1/orders/checkout")
+                        .header("Authorization", "Bearer " + adminJwt)
+                        .header("Idempotency-Key", "k-admin-denied")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(checkoutBody))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     private static KeyPair generateKeyPair() {

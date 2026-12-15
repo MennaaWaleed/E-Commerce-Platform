@@ -71,7 +71,7 @@ class AuthAndUserControllerTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"new@example.com","password":"Password123!","fullName":"New User"}
+                                {"email":"new@example.com","password":"Password123!","fullName":"New User","phone":"01012345678"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").value("jwt"))
@@ -83,10 +83,18 @@ class AuthAndUserControllerTest {
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"new@example.com","password":"Password123!","fullName":"New User"}
+                                {"email":"new@example.com","password":"Password123!","fullName":"New User","phone":"01012345678"}
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"weak@example.com","password":"password","fullName":"Weak User","phone":"12"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
     }
 
     @Test

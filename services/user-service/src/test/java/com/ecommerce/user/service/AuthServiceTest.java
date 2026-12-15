@@ -87,6 +87,7 @@ class AuthServiceTest {
                 "  USER@Example.com ",
                 "StrongPass123!",
                 "  Test User ",
+                " +20 101 234 5678 ",
                 null
         ));
 
@@ -94,6 +95,7 @@ class AuthServiceTest {
         assertThat(response.tokenType()).isEqualTo("Bearer");
         assertThat(response.user().email()).isEqualTo("user@example.com");
         assertThat(response.user().fullName()).isEqualTo("Test User");
+        assertThat(response.user().phone()).isEqualTo("+20 101 234 5678");
         assertThat(response.user().role()).isEqualTo(UserRole.CUSTOMER);
         assertThat(response.user().emailVerified()).isFalse();
 
@@ -118,6 +120,7 @@ class AuthServiceTest {
                 "user@example.com",
                 "StrongPass123!",
                 "Test User",
+                "01012345678",
                 "ADMIN"
         ))).isInstanceOf(ForbiddenRoleAssignmentException.class);
 
@@ -132,6 +135,7 @@ class AuthServiceTest {
                 "User@example.com",
                 "StrongPass123!",
                 "Test User",
+                "01012345678",
                 null
         ))).isInstanceOf(DuplicateEmailException.class);
 

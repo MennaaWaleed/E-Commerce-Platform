@@ -18,7 +18,12 @@ interface AuthContextValue {
   user: UserSummary | null;
   needsTokenRefreshAfterVerify: boolean;
   login: (email: string, password: string) => Promise<AuthResponse>;
-  register: (email: string, password: string, fullName: string) => Promise<AuthResponse>;
+  register: (
+    email: string,
+    password: string,
+    fullName: string,
+    phone: string
+  ) => Promise<AuthResponse>;
   verifyToken: (verificationToken: string) => Promise<UserSummary>;
   resendVerification: (email: string) => Promise<string>;
   refreshUser: () => Promise<void>;
@@ -105,8 +110,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (email: string, password: string, fullName: string) => {
-      const res = await registerUser(email, password, fullName);
+    async (email: string, password: string, fullName: string, phone: string) => {
+      const res = await registerUser(email, password, fullName, phone);
       setNeedsTokenRefreshAfterVerify(false);
       persistSession(res.accessToken, res.user);
       return res;

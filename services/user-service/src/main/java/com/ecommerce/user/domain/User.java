@@ -31,6 +31,9 @@ public class User {
     @Column(name = "full_name", nullable = false, length = 150)
     private String fullName;
 
+    @Column(name = "phone", length = 30)
+    private String phone;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 20)
     private UserRole role = UserRole.CUSTOMER;
@@ -51,10 +54,15 @@ public class User {
     }
 
     public User(UUID id, String email, String passwordHash, String fullName, UserRole role) {
+        this(id, email, passwordHash, fullName, null, role);
+    }
+
+    public User(UUID id, String email, String passwordHash, String fullName, String phone, UserRole role) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
+        this.phone = phone;
         this.role = role;
         this.emailVerified = false;
     }
@@ -98,6 +106,10 @@ public class User {
 
     public String getFullName() {
         return fullName;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public UserRole getRole() {

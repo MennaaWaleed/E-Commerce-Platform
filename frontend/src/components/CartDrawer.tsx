@@ -68,10 +68,13 @@ export function CartDrawer({
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
-    if (user?.fullName && !address.fullName) {
-      setAddress((prev) => ({ ...prev, fullName: user.fullName }));
-    }
-  }, [user, address.fullName]);
+    if (!user) return;
+    setAddress((prev) => ({
+      ...prev,
+      fullName: prev.fullName || user.fullName || '',
+      phone: prev.phone || user.phone || ''
+    }));
+  }, [user]);
 
   useEffect(() => {
     if (!open) {

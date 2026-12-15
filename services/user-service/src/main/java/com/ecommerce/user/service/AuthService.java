@@ -72,6 +72,7 @@ public class AuthService {
                 normalizedEmail,
                 passwordEncoder.encode(request.password()),
                 request.fullName().trim(),
+                request.phone().trim(),
                 UserRole.CUSTOMER
         );
         User savedUser = userRepository.save(user);

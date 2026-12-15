@@ -16,8 +16,10 @@ interface CatalogSectionProps {
   onRetry: () => void;
   onResetFilters: () => void;
   addedProductIds: Set<string>;
-  onAddProduct: (product: Product) => void;
+  isAdmin?: boolean;
+  onAddProduct: (product: Product, sourceEl?: HTMLElement | null) => void;
   onQuickView: (product: Product) => void;
+  onOpenAdmin?: () => void;
 }
 
 export function CatalogSection({
@@ -33,14 +35,25 @@ export function CatalogSection({
   onRetry,
   onResetFilters,
   addedProductIds,
+  isAdmin = false,
   onAddProduct,
-  onQuickView
+  onQuickView,
+  onOpenAdmin
 }: CatalogSectionProps) {
   const pillOptions = [{ slug: '', name: 'All Products' }, ...categories.map((c) => ({ slug: c.slug, name: c.name }))];
 
   return (
     <section id="catalog" className="catalog-section">
       <div className="container">
+        <div className="catalog-heading-row">
+          <div>
+            <h2 className="catalog-title">Featured Products</h2>
+            <p className="catalog-subtitle">
+              Real-time stock synced directly with Inventory Service.
+            </p>
+          </div>
+        </div>
+
         <div className="catalog-toolbar">
           <div className="category-pills" role="tablist" aria-label="Product categories">
             {pillOptions.map((cat) => {
@@ -133,8 +146,10 @@ export function CatalogSection({
                   product={product}
                   index={index}
                   justAdded={addedProductIds.has(product.id)}
+                  isAdmin={isAdmin}
                   onAdd={onAddProduct}
                   onQuickView={onQuickView}
+                  onOpenAdmin={onOpenAdmin}
                 />
               ))}
             </AnimatePresence>

@@ -16,23 +16,24 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { AuthModal, AuthTab } from './components/AuthModal';
 import { CartDrawer, GuestCartItem } from './components/CartDrawer';
 import { CatalogSection } from './components/CatalogSection';
+import { CartFlight, FlyToCartLayer } from './components/FlyToCartLayer';
 import { HeroSection } from './components/HeroSection';
-import { KineticMarquee } from './components/KineticMarquee';
 import { LaunchShowcase } from './components/LaunchShowcase';
 import { AppView, Navbar, ThemeMode } from './components/Navbar';
 import { OrdersView } from './components/OrdersView';
 import { ProductQuickView } from './components/ProductQuickView';
+import { QuickCartDock } from './components/QuickCartDock';
 import { useAuth } from './context/AuthContext';
 
 export function App() {
   const { token, user, verifyToken, resendVerification } = useAuth();
+  const isAdmin = user?.role === 'ADMIN';
 
   const [activeView, setActiveView] = useState<AppView>('storefront');
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [totalElements, setTotalElements] = useState(0);
-  const [featuredProduct, setFeaturedProduct] = useState<Product | null>(null);
-  const [showcaseProduct, setShowcaseProduct] = useState<Product | null>(null);
+  const [showcaseProducts, setShowcaseProducts] = useState<Product[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -56,10 +57,13 @@ export function App() {
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [flights, setFlights] = useState<CartFlight[]>([]);
+  const [mergePulse, setMergePulse] = useState(0);
+  const [lastAddedMeta, setLastAddedMeta] = useState<{ imageUrl: string | null; name: string } | null>(null);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const attr = document.documentElement.getAttribute('data-theme');
     if (attr === 'dark' || attr === 'light') return attr;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return 'dark';
   });
 
   const guestItemsRef = useRef<GuestCartItem[]>([]);
@@ -114,9 +118,19 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
-  // Sync cart on login & merge any guest staged items
+  // Admin accounts operate the store and cannot access customer cart/orders.
   useEffect(() => {
-    if (!token) {
+    if (!isAdmin) return;
+    setCartOpen(false);
+    setRemoteCart(null);
+    if (activeView === 'orders') {
+      setActiveView('admin');
+    }
+  }, [isAdmin, activeView]);
+
+  // Sync cart on login & merge any guest staged items (customers only)
+  useEffect(() => {
+    if (!token || isAdmin) {
       setRemoteCart(null);
       return;
     }
@@ -147,7 +161,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, isAdmin]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -171,18 +185,7 @@ export function App() {
       .then((res) => {
         setProducts(res.items);
         setTotalElements(res.totalElements);
-        setFeaturedProduct(
-          res.items.find((p) => p.sku === 'KBD-75-PRO') ??
-            res.items.find((p) => p.availabilityStatus === 'IN_STOCK') ??
-            res.items[0] ??
-            null
-        );
-        setShowcaseProduct(
-          res.items.find((p) => p.sku === 'AUD-MON-50') ??
-            res.items.find((p) => p.availabilityStatus === 'IN_STOCK') ??
-            res.items[0] ??
-            null
-        );
+        setShowcaseProducts((prev) => (prev.length === 0 && !selectedCategory && !debouncedQuery ? res.items : prev));
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -208,7 +211,45 @@ export function App() {
     }, 1300);
   };
 
-  const handleAddProduct = async (product: Product) => {
+  const triggerCartFlight = (product: Product, sourceEl?: HTMLElement | null) => {
+    setLastAddedMeta({ imageUrl: product.imageUrl ?? null, name: product.name });
+    if (!sourceEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMergePulse((n) => n + 1);
+      return;
+    }
+
+    const src = sourceEl.getBoundingClientRect();
+    if (src.width === 0 || src.height === 0) return;
+
+    const dockEl = document.querySelector<HTMLElement>('[data-cart-dock-target="true"]');
+    const endRect = dockEl
+      ? dockEl.getBoundingClientRect()
+      : {
+          left: window.innerWidth - 74,
+          top: window.innerHeight - 137,
+          width: 50,
+          height: 50
+        };
+
+    const id = `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setFlights((prev) => [
+      ...prev,
+      {
+        id,
+        imageUrl: product.imageUrl ?? null,
+        name: product.name,
+        startRect: { left: src.left, top: src.top, width: src.width, height: src.height },
+        endRect: { left: endRect.left, top: endRect.top, width: endRect.width, height: endRect.height }
+      }
+    ]);
+  };
+
+  const handleAddProduct = async (product: Product, sourceEl?: HTMLElement | null) => {
+    if (isAdmin) {
+      showToast('Admin accounts manage the store and cannot place customer orders.');
+      return;
+    }
+    triggerCartFlight(product, sourceEl);
     if (!token) {
       setGuestItems((prev) => {
         const existing = prev.find((i) => i.product.id === product.id);
@@ -302,6 +343,26 @@ export function App() {
     ? remoteCart?.totalItems ?? 0
     : guestItems.reduce((sum, item) => sum + item.quantity, 0);
 
+  const cartSubtotal = token
+    ? remoteCart?.subtotal ?? 0
+    : guestItems.reduce((sum, item) => sum + item.product.priceAmount * item.quantity, 0);
+
+  const dockFallbackProduct =
+    lastAddedMeta ??
+    (token
+      ? (() => {
+          const lastItem = remoteCart?.items?.[remoteCart.items.length - 1];
+          if (!lastItem) return null;
+          const match = products.find((p) => p.id === lastItem.productId);
+          return { imageUrl: match?.imageUrl ?? null, name: lastItem.productName };
+        })()
+      : (() => {
+          const lastGuest = guestItems[guestItems.length - 1];
+          return lastGuest
+            ? { imageUrl: lastGuest.product.imageUrl ?? null, name: lastGuest.product.name }
+            : null;
+        })());
+
   return (
     <MotionConfig reducedMotion="user">
       <motion.div className="scroll-progress-bar" style={{ scaleX: scrollScaleX }} aria-hidden="true" />
@@ -329,19 +390,13 @@ export function App() {
         {activeView === 'storefront' && (
           <>
             <HeroSection
-              featuredProduct={featuredProduct}
-              totalCatalogCount={totalElements}
-              onQuickView={setQuickViewProduct}
-              onActionNotice={() => setActiveView('orders')}
+              isAdmin={isAdmin}
+              onActionNotice={(target) =>
+                setActiveView(target === 'admin' || isAdmin ? 'admin' : 'orders')
+              }
             />
 
-            <KineticMarquee />
-
-            <LaunchShowcase
-              product={showcaseProduct}
-              onQuickView={setQuickViewProduct}
-              onAdd={handleAddProduct}
-            />
+            <LaunchShowcase products={showcaseProducts.length > 0 ? showcaseProducts : products} />
 
             <CatalogSection
               categories={categories}
@@ -356,8 +411,10 @@ export function App() {
               onRetry={() => setReloadTick((n) => n + 1)}
               onResetFilters={handleResetFilters}
               addedProductIds={addedIds}
+              isAdmin={isAdmin}
               onAddProduct={handleAddProduct}
               onQuickView={setQuickViewProduct}
+              onOpenAdmin={() => setActiveView('admin')}
             />
           </>
         )}
@@ -389,8 +446,10 @@ export function App() {
       <ProductQuickView
         product={quickViewProduct}
         justAdded={quickViewProduct ? addedIds.has(quickViewProduct.id) : false}
+        isAdmin={isAdmin}
         onClose={() => setQuickViewProduct(null)}
         onAdd={handleAddProduct}
+        onOpenAdmin={() => setActiveView('admin')}
       />
 
       <CartDrawer
@@ -428,6 +487,24 @@ export function App() {
           setJustVerifiedEmail(null);
         }}
         onSuccessNotice={showToast}
+      />
+
+      <FlyToCartLayer
+        flights={flights}
+        onComplete={(id) => {
+          setFlights((prev) => prev.filter((f) => f.id !== id));
+          setMergePulse((n) => n + 1);
+        }}
+      />
+
+      <QuickCartDock
+        visible={!isAdmin && !cartOpen && !authOpen && (cartCount > 0 || flights.length > 0)}
+        count={cartCount}
+        subtotal={cartSubtotal}
+        currency={remoteCart?.currency ?? 'EGP'}
+        lastProduct={dockFallbackProduct}
+        mergePulse={mergePulse}
+        onOpenCart={() => setCartOpen(true)}
       />
 
       <AnimatePresence>

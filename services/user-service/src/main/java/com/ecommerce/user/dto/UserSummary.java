@@ -13,15 +13,28 @@ public record UserSummary(
         UUID id,
         String email,
         String fullName,
+        String phone,
         UserRole role,
         boolean emailVerified,
         Instant createdAt
 ) {
+    public UserSummary(
+            UUID id,
+            String email,
+            String fullName,
+            UserRole role,
+            boolean emailVerified,
+            Instant createdAt
+    ) {
+        this(id, email, fullName, null, role, emailVerified, createdAt);
+    }
+
     public static UserSummary from(User user) {
         return new UserSummary(
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
+                user.getPhone(),
                 user.getRole(),
                 user.isEmailVerified(),
                 user.getCreatedAt()

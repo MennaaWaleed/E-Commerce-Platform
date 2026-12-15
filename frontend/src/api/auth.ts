@@ -6,6 +6,7 @@ export interface UserSummary {
   id: string;
   email: string;
   fullName: string;
+  phone?: string | null;
   role: UserRole;
   emailVerified: boolean;
   createdAt: string;
@@ -32,11 +33,12 @@ export function loginUser(email: string, password: string): Promise<AuthResponse
 export function registerUser(
   email: string,
   password: string,
-  fullName: string
+  fullName: string,
+  phone: string
 ): Promise<AuthResponse> {
   return apiRequest<AuthResponse>('/auth/register', {
     method: 'POST',
-    body: { email, password, fullName }
+    body: { email, password, fullName, phone }
   });
 }
 
