@@ -1,6 +1,6 @@
 # Handoff
-Stage: phase-2-backend-complete-ready-for-frontend
-Latest confirmed result: All 6 Phase 2 backend microservices (`user-service`, `email-service`, `product-service`, `inventory-service`, `order-service`, `api-gateway`) are implemented and verified end-to-end: `.\mvnw.cmd test` (`BUILD SUCCESS` across all 7 Maven modules), `tools/check_readiness.py` (`Record checks passed`), and live multi-service routing via `api-gateway` (`8080`) -> `user-service` (`8081`) / `product-service` (`8082`) / `inventory-service` (`8083`) / `order-service` (`8084`) passed (`docs/evidence/api-gateway-phase2.md`). `T-01`..`T-12` are `done`.
-Open decisions: Proceed to Phase 3 (`frontend/` React + Motion storefront & Admin UI for `T-13`) and/or run Docker `--profile app` full-stack concurrency/compensation verification (`T-14`).
-Unrun checks: React + Motion frontend (`T-13`) and full Docker stack concurrency/failure-compensation matrix (`T-14`).
-Next action: Implement `frontend/` (React + Motion for React storefront and Admin UI, `T-13`) targeting `http://localhost:8080/api/v1` upon user confirmation.
+Stage: phase-3-frontend-complete-awaiting-final-qa
+Latest confirmed result: Full `frontend/` React + Motion Storefront and Admin UI (`T-13`) is implemented and verified end-to-end on `http://localhost:5173/` against `api-gateway` (`8080`) and all backend services (`8081..8084`): `npm run build` (`tsc -b && vite build`), live guest-to-auth cart sync, verified COD checkout (`201`), order cancellation + stock restoration, Admin 3-tab management, Dark Mode, Volta-style scroll animations, 6 studio product photos, and `375x812` mobile layout all passed (`docs/evidence/frontend-full-ui.md`). `T-01`..`T-13` are `done`, and `tools/check_readiness.py` passes.
+Open decisions: Proceed to final task `T-14` (end-to-end concurrency and failure-compensation QA matrix against Docker `--profile app` stack) and/or push `frontend/` changes to GitHub.
+Unrun checks: `T-14` (full Docker `--profile app` stack concurrency & failure-compensation matrix + `tools/check_readiness.py --release`).
+Next action: Execute `T-14` verification matrix (including `docker compose --profile app` readiness if Docker CLI is enabled, or full local multi-service concurrency/compensation suite) upon user confirmation.

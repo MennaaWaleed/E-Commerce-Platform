@@ -1,0 +1,25 @@
+# Phase 3 Verification Evidence — Full React + Motion Storefront & Admin UI
+
+- Date: 2026-12-15
+- Task: `T-13` (`R-01`..`R-08` UI flows)
+- Implemented files (`frontend/`):
+  - API & Auth Layer: `src/api/client.ts` (`ApiError`, bearer token support), `src/api/auth.ts` (`login`, `register`, `fetchCurrentUser`, `verifyEmailToken`, `resendVerificationEmail`), `src/api/catalog.ts`, `src/api/orders.ts` (`cart`, `checkoutOrder` with `Idempotency-Key`, `fetchMyOrders`, `cancelMyOrder`), `src/api/admin.ts` (categories/products CRUD, inventory stock updates, admin order transitions), `src/context/AuthContext.tsx`
+  - Views & Components:
+    - `Navbar.tsx` (theme toggle, Orders/Admin/Auth/Cart navigation, user chip, unverified email chip)
+    - `HeroSection.tsx`, `KineticMarquee.tsx`, `LaunchShowcase.tsx`, `CatalogSection.tsx`, `ProductCard.tsx`, `ProductQuickView.tsx`
+    - `AuthModal.tsx` (2 tabs: Sign In & Create Account; automatic URL `?token=` verification on load + post-verify login refresh prompt; manual `Verify Email` tab and raw token input removed)
+    - `CartDrawer.tsx` (guest cart staging + auto-merge on login, synced `order-service` cart qty/remove/clear, verified-email checkout guard, COD shipping form with `Idempotency-Key`, confirmation view)
+    - `OrdersView.tsx` (`My Orders` list, status badges, line items, eligible `CONFIRMED`/`PROCESSING` order cancellation)
+    - `AdminDashboard.tsx` (3 animated tabs: `Products & Categories` CRUD/archive, `Inventory Stock` editor, `Order Fulfillment` state-machine transitions)
+- Passed checks:
+  - `npm run build` (`tsc -b && vite build`) inside `frontend/`: succeeded cleanly (`dist/index.html`, `dist/assets/index-*.css`, `dist/assets/index-*.js`).
+  - Live end-to-end browser verification on `http://localhost:5173/` against `api-gateway` (`8080`) -> `user-service` (`8081`), `product-service` (`8082`), `inventory-service` (`8083`), and `order-service` (`8084`):
+    - Guest Add -> Cart drawer -> Sign In -> automatic cart merge into `order-service`
+    - COD Checkout (`POST /api/v1/orders/checkout` -> `201 CONFIRMED`, stock decremented `6 -> 5`)
+    - `Orders` view -> `Cancel Order` (`POST /api/v1/orders/{id}/cancel` -> `200 CANCELLED`, stock restored `5 -> 6` via RabbitMQ)
+    - `Admin` view -> all 3 tabs (`Products & Categories`, `Inventory Stock`, `Order Fulfillment`) verified with live DB state
+    - Dark Mode + Volta-style scroll scrubbing + all 6 product studio photos (`/images/products/*.jpg`) + `375x812` mobile navbar/views with zero horizontal overflow (`bannerAfterX: 0`), zero console errors, zero HTTP `>= 400` errors.
+    - Updated AuthModal (`Sign In` & `Create Account` only; no `Verify Email` tab or raw token input) + local Admin login (`admin@kinetic.local` -> `Admin Operations` loaded with `Catalog (6)` and signed out cleanly) verified on `http://localhost:5173/`.
+    - Temporary E2E test user/order/reservation rows cleaned from `user_db`, `order_db`, and `inventory_db`; local dev Admin user (`admin@kinetic.local`, `role=ADMIN`, `email_verified=true`) seeded in `user_db`.
+- Remaining scope:
+  - `T-14` (`docker-compose.yml` `--profile app` end-to-end concurrency and failure-compensation matrix).

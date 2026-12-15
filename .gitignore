@@ -27,4 +27,5 @@ Thumbs.db
 # Node / Frontend
 frontend/node_modules/
 frontend/dist/
+*.tsbuildinfo
 npm-debug.log*
