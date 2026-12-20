@@ -1,6 +1,6 @@
 # KINETIC roadmap
 
-**Start with R01** in [Phase 3](#phase-3--reliability--fault-tolerance). Run one task at a time and check it off after verification.
+**Next up is R02** in [Phase 3](#phase-3--reliability--fault-tolerance). Run one task at a time and check it off after verification.
 Parentheses list prerequisites. Optional tasks depend on measured need.
 
 **Already working**
@@ -46,7 +46,7 @@ Parentheses list prerequisites. Optional tasks depend on measured need.
 
 ## Phase 3 – Reliability & Fault Tolerance
 
-- [ ] **R01** Run isolated Docker tests for last-unit races, duplicate checkout, lost replies and failed compensation. Record failures under T-14.
+- [x] **R01** Run isolated Docker tests for last-unit races, duplicate checkout, lost replies and failed compensation. [T-14 baseline](docs/evidence/r01-checkout.md) recorded two failures.
 - [ ] **R02** Reject mixed currencies before reserving stock. (R01)
 - [ ] **R03** Keep concurrent cart edits and retry failed guest merges without duplicates. (R01)
 - [ ] **R04** Persist checkout keys and cart versions so retries and reloads cannot duplicate orders. (R02, R03)

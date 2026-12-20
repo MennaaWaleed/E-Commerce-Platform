@@ -12,4 +12,4 @@ T-10,R-07,backend-developer,done,Eligible order cancellation updates status and 
 T-11,R-08,backend-developer,done,Admin order status transitions enforce valid state machine and publish change events,pass,order-service-phase2.md
 T-12,R-09,backend-developer,done,Email service consumes events with retry + DLQ + eventId deduplication,pass,email-service-phase2.md
 T-13,R-03,frontend-developer,done,Responsive React storefront with low stock badges and saved theme plus existing campaign showcase and Admin UI with reduced motion support,pass,frontend-full-ui.md
-T-14,R-06,qa-engineer,planned,End-to-end concurrency and failure-compensation matrix passes against Docker stack,unrun,
+T-14,R-06,qa-engineer,blocked,End-to-end concurrency and failure-compensation matrix passes against Docker stack,fail,r01-checkout.md

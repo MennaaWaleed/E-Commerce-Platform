@@ -1,3 +1,6 @@
 # Handoff
-2026-12-19 | R-03 / T-13 stock badges and theme control implemented locally on main. See docs/evidence/frontend-full-ui.md for build and desktop/mobile checks. Header, keyboard campaign, collection preview and original interactive showcase are wired in frontend/src/App.tsx. Catalog uses the shared API base.
-No new authenticated flow tests or release run. T-14 / R-06 remains planned and awaits confirmation. Next step on approval is the Docker checkout concurrency and reservation recovery matrix, including lost reserve responses. No publish authorization.
+2026-12-20 | R01 baseline complete on main at bb105ed with local test and documentation changes. See [T-14 evidence](evidence/r01-checkout.md) and `tools/r01/`.
+
+R-06 / T-14 is blocked. Four Docker cases passed. Lost reserve replies and simultaneous HTTP release and RabbitMQ failures left stock deducted without an order during the observation window. The 59 Maven tests and record checks passed. The release check stops at T-14.
+
+Next roadmap task on approval is R02, rejecting mixed currencies before reservation. Recovery fixes remain under R05 and A02. R10 must rerun the matrix before closing T-14. No application changes or publication.
