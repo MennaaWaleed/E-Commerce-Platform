@@ -1,3 +1,5 @@
+import { API_BASE } from './client';
+
 export interface Category {
   id: string;
   name: string;
@@ -32,8 +34,6 @@ export interface PagedResponse<T> {
   totalElements: number;
   totalPages: number;
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1';
 
 export async function fetchCategories(signal?: AbortSignal): Promise<Category[]> {
   const res = await fetch(`${API_BASE}/categories`, { signal });

@@ -1,3 +1,4 @@
+import { stockPresentation } from './stock';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Headphones, Keyboard, Layers, Monitor, ShieldCheck, Zap } from 'lucide-react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring, useTransform } from 'motion/react';
@@ -266,19 +267,19 @@ export function LaunchShowcase({ products }: LaunchShowcaseProps) {
                 <motion.div className="launch-chapter" style={{ opacity: ch2Opacity, x: ch2X }}>
                   <div className="chapter-num">
                     <ShieldCheck size={15} aria-hidden="true" />
-                    <span>02 · ATOMIC INVENTORY</span>
+                    <span>02 · AVAILABILITY</span>
                   </div>
-                  <h3>Real-time reservation lock</h3>
-                  <p>Pessimistic row locking guarantees the exact unit count shown is yours on checkout.</p>
+                  <h3>Check stock before you order</h3>
+                  <p>Items in your bag are reserved only when you check out.</p>
                 </motion.div>
 
                 <motion.div className="launch-chapter" style={{ opacity: ch3Opacity, x: ch3X }}>
                   <div className="chapter-num">
                     <Zap size={15} aria-hidden="true" />
-                    <span>03 · INSTANT DISPATCH</span>
+                    <span>03 · PAYMENT</span>
                   </div>
                   <h3>Cash on Delivery across Egypt</h3>
-                  <p>Confirmed in milliseconds with idempotent checkout and automated order updates.</p>
+                  <p>Pay when your order arrives. Track its status under Account / Orders.</p>
                 </motion.div>
               </div>
             </div>
@@ -316,11 +317,7 @@ export function LaunchShowcase({ products }: LaunchShowcaseProps) {
                 <motion.div className="spec-pill spec-pill-right" style={{ x: pillRightX }}>
                   <span className="spec-pill-label">STOCK</span>
                   <strong>
-                    {matchedProduct?.availabilityStatus === 'IN_STOCK'
-                      ? `${matchedProduct.availableQty ?? 0} Available`
-                      : matchedProduct?.availabilityStatus === 'OUT_OF_STOCK'
-                      ? 'Out of Stock'
-                      : 'Live Sync'}
+                    {stockPresentation(matchedProduct ?? undefined).label}
                   </strong>
                 </motion.div>
               </motion.div>

@@ -46,3 +46,5 @@ E-Commerce-Platform/
 - **2026-12-14 [Proposed]:** Mailpit in local Docker Compose for verifiable email testing without external SMTP credentials.
 - **2026-12-14 [Implemented]:** Verified Java 17 + Spring Boot `4.0.10` + Spring Cloud `2025.1.5` (`spring-cloud-starter-gateway-server-webflux`) as the baseline BOMs across all 6 services, with a root aggregator `pom.xml` that keeps each service `pom.xml` independently parented to `spring-boot-starter-parent`.
 - **2026-12-14 [Approved]:** Add dedicated `email_db` (`email_delivery_logs`) with Flyway across all 5 DB-owning services (`user_db`, `product_db`, `inventory_db`, `order_db`, `email_db`), default currency `EGP`, and required `shipping_address` (`JSONB NOT NULL`) at checkout (`R-06`, `R-09`).
+
+- 2026-12-19 [Implemented] R-03 / T-13. App shares the unfiltered first page with HeroSection, CollectionPreview and LaunchShowcase. Campaign photography maps to specific SKUs. The full CatalogSection retains independent search and filtering. Catalog requests now use the common client base and Vite proxy to avoid cross-origin failures on 127.0.0.1.

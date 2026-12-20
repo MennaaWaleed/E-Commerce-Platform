@@ -1,5 +1,6 @@
+import { StockBadge } from './StockBadge';
 import { useRef, useState } from 'react';
-import { Check, Eye, Package, Plus, Shield, Star } from 'lucide-react';
+import { Check, Eye, Package, Plus, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { formatPrice, Product } from '../api/catalog';
 
@@ -26,20 +27,6 @@ export function ProductCard({
   const [detaching, setDetaching] = useState(false);
 
   const isOutOfStock = product.availabilityStatus === 'OUT_OF_STOCK';
-
-  const stockLabel =
-    product.availabilityStatus === 'IN_STOCK'
-      ? `In Stock · ${product.availableQty ?? 0}`
-      : product.availabilityStatus === 'OUT_OF_STOCK'
-      ? 'Out of Stock'
-      : 'Stock Syncing';
-
-  const stockClass =
-    product.availabilityStatus === 'IN_STOCK'
-      ? 'in-stock'
-      : product.availabilityStatus === 'OUT_OF_STOCK'
-      ? 'out-of-stock'
-      : 'unknown';
 
   const handleAddClick = () => {
     setDetaching(true);
@@ -76,7 +63,7 @@ export function ProductCard({
               onQuickView(product);
             }
           }}
-          aria-label={`View details for ${product.name}`}
+          aria-label={`View details for ${product.name}`} aria-describedby={`stock-${product.id}`}
         >
           {product.imageUrl ? (
             <img className="product-media-img" src={product.imageUrl} alt={product.name} loading="lazy" />
@@ -85,7 +72,7 @@ export function ProductCard({
               <Package size={38} strokeWidth={1.5} aria-hidden="true" />
             </div>
           )}
-          <span className={`stock-badge ${stockClass}`}>{stockLabel}</span>
+          <StockBadge id={`stock-${product.id}`} product={product} />
           <span className="quick-view-chip" aria-hidden="true">
             <Eye size={13} />
             <span>Quick View</span>
@@ -98,16 +85,6 @@ export function ProductCard({
         <h3 className="product-name" onClick={() => onQuickView(product)}>
           {product.name}
         </h3>
-        <div className="product-meta-row" data-status={stockClass}>
-          <Star size={12} fill="currentColor" aria-hidden="true" />
-          <span>
-            {product.availabilityStatus === 'IN_STOCK'
-              ? `Ready to ship · ${product.availableQty ?? 0} available`
-              : product.availabilityStatus === 'OUT_OF_STOCK'
-              ? 'Currently sold out'
-              : 'Live stock syncing'}
-          </span>
-        </div>
         {product.description && <p className="product-desc">{product.description}</p>}
 
         <div className="product-footer">

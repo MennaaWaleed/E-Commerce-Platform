@@ -1,146 +1,56 @@
-import { useRef } from 'react';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
-import { motion, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import type { Product } from '../api/catalog';
+import './campaign.css';
 
-interface HeroSectionProps {
-  isAdmin?: boolean;
-  onActionNotice: (target: string) => void;
+const campaigns = [
+  { sku: 'KBD-75-PRO', title: 'Kinetic 75%', subtitle: 'Gasket-mounted mechanical keyboard', label: 'keyboard' },
+  { sku: 'AUD-MON-50', title: 'Studio Reference', subtitle: 'Over-ear headphones', label: 'headphones' },
+  { sku: 'AUD-DAC-X2', title: 'Desktop audio', subtitle: 'USB-C DAC & Amp', label: 'DAC' }
+];
+
+interface Props {
+  products: Product[];
+  onQuickView: (product: Product) => void;
+  onBrowse: () => void;
 }
 
-export function HeroSection({ isAdmin = false, onActionNotice }: HeroSectionProps) {
-  const heroSectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-
-  const { scrollYProgress } = useScroll({
-    target: heroSectionRef,
-    offset: ['start start', 'end start']
+export function HeroSection({ products, onQuickView, onBrowse }: Props) {
+  const [index, setIndex] = useState(0);
+  const reduced = useReducedMotion();
+  const slides = campaigns.flatMap(campaign => {
+    const product = products.find(p => p.active && p.sku === campaign.sku);
+    return product ? [{ ...campaign, product }] : [];
   });
-  const smoothScroll = useSpring(scrollYProgress, { stiffness: 140, damping: 24, restDelta: 0.001 });
-
-  // AirPods Pro-inspired scroll zoom & spatial exit depth
-  const heroArtScale = useTransform(smoothScroll, [0, 0.85], [1, 1.18]);
-  const heroArtY = useTransform(smoothScroll, [0, 0.85], [0, -26]);
-  const heroAuraScale = useTransform(smoothScroll, [0, 0.85], [1, 1.28]);
-  const heroCopyY = useTransform(smoothScroll, [0, 0.75], [0, -24]);
-  const heroCopyOpacity = useTransform(smoothScroll, [0, 0.65], [1, 0.14]);
-
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), { stiffness: 180, damping: 24 });
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-6, 6]), { stiffness: 180, damping: 24 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
-  };
-
-  const handleMouseLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
-  };
+  const current = index % (slides.length || 1);
+  const slide = slides[current];
+  const keyboard = !slide || slide.sku === campaigns[0].sku;
+  const step = (delta: number) => setIndex((current + slides.length + delta) % slides.length);
 
   return (
-    <section ref={heroSectionRef} id="top" className="hero">
-      <div className="container">
-        <div
-          ref={stageRef}
-          className="hero-banner"
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-        >
-          <div className="hero-glow" aria-hidden="true" />
-          <div className="hero-glow hero-glow-secondary" aria-hidden="true" />
-
-          <div className="hero-grid">
-            <motion.div
-              className="hero-copy"
-              style={{ y: heroCopyY, opacity: heroCopyOpacity }}
-            >
-              <h1 className="hero-title">
-                <span className="reveal-mask">
-                  <motion.span
-                    className="reveal-line"
-                    initial={{ y: '110%' }}
-                    animate={{ y: '0%' }}
-                    transition={{ duration: 0.6, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
-                  >
-                    Next-Gen Electronics
-                  </motion.span>
-                </span>
-              </h1>
-
-              <motion.p
-                className="hero-subtitle"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              >
-                Mechanical keyboards, planar audio, and desk hardware backed by live stock and instant EGP checkout.
-              </motion.p>
-
-              <motion.div
-                className="hero-ctas"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <motion.a
-                  href="#catalog"
-                  className="btn-primary"
-                  whileHover={{ y: -2, scale: 1.02 }}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  <span>Shop Now</span>
-                  <ArrowRight size={17} aria-hidden="true" />
-                </motion.a>
-
-                {isAdmin && (
-                  <motion.button
-                    type="button"
-                    className="btn-secondary hero-secondary-btn"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => onActionNotice('admin')}
-                  >
-                    <ShieldCheck size={17} aria-hidden="true" />
-                    <span>Manage Store</span>
-                  </motion.button>
-                )}
-              </motion.div>
-            </motion.div>
-
-            <motion.div
-              className="hero-art-stage"
-              style={{ perspective: 900, scale: heroArtScale, y: heroArtY }}
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <motion.div
-                className="hero-art-aura"
-                style={{ scale: heroAuraScale }}
-                aria-hidden="true"
-              />
-              <span className="hero-acoustic-ring" aria-hidden="true" />
-              <span className="hero-acoustic-ring hero-acoustic-ring--outer" aria-hidden="true" />
-              <motion.div
-                className="hero-art-wrap"
-                style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-                animate={{ y: [0, -7, 0] }}
-                transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <img
-                  src="/images/products/headphones.jpg"
-                  alt="Flagship planar studio headphones"
-                  className="hero-art-img"
-                />
-              </motion.div>
-            </motion.div>
-          </div>
-        </div>
+    <section id="top" className="campaign" aria-label="Featured equipment" aria-roledescription="carousel">
+      <motion.img key={slide?.sku ?? 'desk'} className={keyboard ? 'campaign-desk' : 'campaign-studio'}
+        src={keyboard ? '/images/products/desk.png' : slide.product.imageUrl || '/images/products/' + (slide.label === 'DAC' ? 'dac.jpg' : 'headphones.jpg')}
+        alt="" fetchPriority="high" initial={reduced ? false : { scale: 1.045, opacity: .65 }}
+        animate={{ scale: 1, opacity: 1 }} transition={{ duration: .75, ease: 'easeOut' }} />
+      <div className="campaign-copy" aria-live="polite" aria-atomic="true">
+        <motion.div key={slide?.sku} initial={reduced ? false : { y: 14, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }} transition={{ duration: .38 }}>
+          <span>{slide?.sku ?? 'KINETIC'}</span>
+          <h1>{slide?.title ?? 'Desk equipment'}</h1>
+          <p>{slide?.subtitle ?? 'Keyboards, audio and workspace'}</p>
+          {slide && <p className="tabular-nums">{slide.product.currency} {slide.product.priceAmount.toLocaleString('en-EG')}</p>}
+        </motion.div>
+        <button className="campaign-link" onClick={() => slide ? onQuickView(slide.product) : onBrowse()}>
+          {slide ? 'View ' + slide.label : 'Shop all'} <ArrowUpRight size="1.1em" />
+        </button>
       </div>
+      {slides.length > 1 && <div className="campaign-controls">
+        <button aria-label="Previous product" onClick={() => step(-1)}><ArrowLeft /></button>
+        <span>0{current + 1} / 0{slides.length}</span>
+        <button aria-label="Next product" onClick={() => step(1)}><ArrowRight /></button>
+      </div>}
     </section>
   );
 }

@@ -1,6 +1,3 @@
 # Handoff
-Stage: phase-3-frontend-complete-awaiting-final-qa
-Latest confirmed result: Full `frontend/` React + Motion Storefront and Admin UI (`T-13`) is implemented and verified end-to-end on `http://localhost:5173/` against `api-gateway` (`8080`) and all backend services (`8081..8084`): `npm run build` (`tsc -b && vite build`), live guest-to-auth cart sync, verified COD checkout (`201`), order cancellation + stock restoration, Admin 3-tab management, Dark Mode, Volta-style scroll animations, 6 studio product photos, and `375x812` mobile layout all passed (`docs/evidence/frontend-full-ui.md`). `T-01`..`T-13` are `done`, and `tools/check_readiness.py` passes.
-Open decisions: Proceed to final task `T-14` (end-to-end concurrency and failure-compensation QA matrix against Docker `--profile app` stack) and/or push `frontend/` changes to GitHub.
-Unrun checks: `T-14` (full Docker `--profile app` stack concurrency & failure-compensation matrix + `tools/check_readiness.py --release`).
-Next action: Execute `T-14` verification matrix (including `docker compose --profile app` readiness if Docker CLI is enabled, or full local multi-service concurrency/compensation suite) upon user confirmation.
+2026-12-19 | R-03 / T-13 stock badges and theme control implemented locally on main. See docs/evidence/frontend-full-ui.md for build and desktop/mobile checks. Header, keyboard campaign, collection preview and original interactive showcase are wired in frontend/src/App.tsx. Catalog uses the shared API base.
+No new authenticated flow tests or release run. T-14 / R-06 remains planned and awaits confirmation. Next step on approval is the Docker checkout concurrency and reservation recovery matrix, including lost reserve responses. No publish authorization.

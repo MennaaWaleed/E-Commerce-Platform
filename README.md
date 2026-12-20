@@ -1,118 +1,248 @@
-# KINETIC — Microservices E-Commerce Platform
+# KINETIC
 
-**KINETIC** is a full-stack, single-vendor electronics e-commerce platform built to demonstrate real-world **microservices isolation**, **atomic inventory locking**, **asynchronous event-driven messaging**, and a modern animated **React storefront**.
+## Project Overview
 
-The platform separates customer shopping and verified **Cash on Delivery (COD)** ordering from catalog, inventory, and fulfillment administration behind an authenticated **Spring Cloud API Gateway**.
+KINETIC is a single-store electronics shop for keyboards, audio equipment and desk accessories. It combines a customer storefront and an admin dashboard for managing products, stock and orders.
 
----
+[Screenshots](#screenshots) · [Main Features](#main-features) · [Architecture](#architecture) · [How to Run](#how-to-run) · [Configuration](#configuration)
 
-## Table of Contents
+![KINETIC keyboard campaign and collection in dark mode](docs/screenshots/guide/home.jpg)
 
-- [Website Walkthrough & Screenshots](#website-walkthrough--screenshots)
-- [System Architecture](#system-architecture)
-- [Tools & Tech Stack](#tools--tech-stack)
-- [API Routes & Access Control](#api-routes--access-control)
-- [Prerequisites & Environment Variables](#prerequisites--environment-variables)
-- [How to Run Locally](#how-to-run-locally)
-- [Testing & Verification](#testing--verification)
-- [Repository Structure & Project Records](#repository-structure--project-records)
+## Screenshots
 
----
+Account, stock and order scenarios use sample data in isolated browser sessions.
 
-## Website Walkthrough & Screenshots
+### Storefront and interactive lineup
 
-Styled in **Matte Obsidian** (`#0c0a09` / `#161311`) with **Warm Titanium Amber** (`#f59e0b` → `#f97316`) highlights, the storefront (`frontend/`) supports Dark and Light themes, responsive desktop/mobile layouts, and live state backed by the Java microservices.
+**Light theme**
 
-### 1. Storefront Hero & Floating Glass Navigation
-The landing view pairs a floating frosted-glass navigation bar (`Home`, `Shop`, live debounced search, Dark/Light toggle, `Orders`, `Sign In`, `Cart`) with a borderless **Next-Gen Electronics** hero banner featuring concentric ambient rings, scroll-depth parallax, and a `Shop Now` call to action.
+![Light theme](docs/screenshots/guide/light.jpg)
 
-![KINETIC Storefront Hero and Navbar](docs/screenshots/hero-storefront.png)
+**Headphone campaign**
 
-### 2. Interactive Electronics Lineup Showcase
-Immediately below the hero, the sticky scroll showcase highlights core hardware lines (**Keyboards**, **Studio Audio**, **Desk Tech**). Switching categories dynamically updates the featured live catalog product, SKU finish badge, live inventory availability pill, and an HTML5 `<canvas>` acoustic wave backdrop synchronized with scroll progress.
+![Headphone campaign](docs/screenshots/guide/audio.jpg)
 
-![Interactive Electronics Lineup Showcase](docs/screenshots/showcase-lineup.png)
+**Desktop DAC campaign**
 
-### 3. Featured Products Catalog, Live Stock & Fly-to-Cart Dock
-Browsers and customers can filter by category (`Audio`, `Keyboards`, `Workspace`), sort products (`Newest`, price, name), and view real-time availability synced via Bulk REST from `inventory-service`. Out-of-stock products are visibly flagged and guarded (`Sold Out`). Adding an item triggers a curved thumbnail flight animation (`FlyToCartLayer`), a confirmation toast, and updates both the header cart counter and the floating bottom-right **Quick Cart Dock**.
+![Desktop DAC campaign](docs/screenshots/guide/dac.jpg)
 
-![Featured Products Catalog and Floating Quick Cart Dock](docs/screenshots/featured-products.png)
+**Keyboard showcase**
 
-### 4. Product Quick View Modal
-Clicking any product card opens a modal displaying high-resolution studio product photography, category label, SKU identifier, live stock availability, detailed specifications, EGP pricing, and a stock-guarded `Add to Cart` action.
+![Keyboard showcase](docs/screenshots/guide/lineup.jpg)
 
-![Product Quick View Modal](docs/screenshots/product-quickview.png)
+**Studio audio showcase**
 
-### 5. Customer Registration, Strong Password Rules & Email Confirmation
-Guests can register an account with full name, phone number (`8–20` characters), email address, and a confirmed password validated against 5 real-time rules (at least 8 characters, uppercase, lowercase, digit, and special character). Submitting emits a RabbitMQ domain event consumed by `email-service` to dispatch a verification email (captured locally in Mailpit) before checkout is permitted.
+![Studio audio showcase](docs/screenshots/guide/studio.jpg)
 
-![Create Account Modal with Phone and Strong Password Rules](docs/screenshots/create-account.png)
+**Desk equipment showcase**
 
-### 6. Slide-Over Cart Drawer & Idempotent COD Checkout
-Items staged in a guest cart automatically merge into persistent `order-service` storage upon customer sign-in. Inside the drawer, verified `CUSTOMER` accounts review live repriced subtotals, enter Egyptian delivery details (`fullName`, `phone`, `street`, `city`, `governorate`, optional `notes`), and place a **Cash on Delivery** order protected by a per-attempt `Idempotency-Key` header. Unverified accounts are prompted cleanly to confirm their email first.
+![Desk equipment showcase](docs/screenshots/guide/workspace.jpg)
 
-![Slide-Over Cart Drawer](docs/screenshots/cart-drawer.png)
+### Catalog, search and availability
 
-### 7. Role-Separated Admin Operations & Customer Orders
-Access control enforces strict separation between shoppers and operators:
-- **Customer (`ROLE_CUSTOMER`)**: Manages their cart, completes checkout, views `My Orders`, and can self-cancel eligible `CONFIRMED` or `PROCESSING` orders—triggering `order.cancelled` over RabbitMQ so `inventory-service` restores stock and `email-service` sends an update.
-- **Admin (`ROLE_ADMIN`)**: Routed to **Admin Operations** with three dedicated management tabs—**Products & Categories** (create categories, create/edit/archive products), **Inventory Stock** (adjust SKU quantities), and **Order Fulfillment** (filter orders and advance valid states `CONFIRMED → PROCESSING → SHIPPED → DELIVERED`). Cart and checkout endpoints return `403 Forbidden` for `ADMIN` tokens.
+**All products**
 
-![Admin Operations Dashboard](docs/screenshots/admin-dashboard.png)
+![All products](docs/screenshots/guide/catalog.jpg)
 
----
+**Audio sorted by price**
 
-## System Architecture
+![Audio sorted by price](docs/screenshots/guide/filter.jpg)
 
-Every domain service owns an independent PostgreSQL database with **zero cross-database foreign keys**. Synchronous calls handle reads and atomic checkout stock reservation, while RabbitMQ decouples asynchronous email notifications and cancellation compensation.
+**Search results**
 
-```text
-React Storefront (:5173, Vite /api proxy)
-        │
-        ▼
-api-gateway (:8080, Spring Cloud Gateway WebFlux + RS256 JWKS Security)
-   ├──► user-service (:8081)      ──► user_db (:5433)
-   ├──► product-service (:8082)   ──► product_db (:5434) ──(bulk stock REST)──┐
-   ├──► inventory-service (:8083) ──► inventory_db (:5435) ◄──────────────────┤
-   └──► order-service (:8084)     ──► order_db (:5436) ───(reserve REST)──────┘
-            │                                  │
-            └────────── RabbitMQ (:5672) ◄─────┘
-                           │
-                           ▼
-                  email-service (:8085) ──► email_db (:5437)
-                           │
-                           ▼
-                    Mailpit SMTP (:1025 / UI :8025)
+![Search results](docs/screenshots/guide/search.jpg)
+
+**Product quick view**
+
+![Product quick view](docs/screenshots/guide/details.jpg)
+
+**Low stock**
+
+![Low stock](docs/screenshots/guide/low-stock.jpg)
+
+**Sold out**
+
+![Sold out](docs/screenshots/guide/sold-out.jpg)
+
+### Accounts and email verification
+
+**Guest menu**
+
+![Guest menu](docs/screenshots/guide/account.jpg)
+
+**Sign in**
+
+![Sign in](docs/screenshots/guide/signin.jpg)
+
+**Create account**
+
+![Create account](docs/screenshots/guide/register.jpg)
+
+**Verification required**
+
+![Verification required](docs/screenshots/guide/verification.jpg)
+
+**Verified email**
+
+![Verified email](docs/screenshots/guide/verified.jpg)
+
+**Customer menu**
+
+![Customer menu](docs/screenshots/guide/customer-menu.jpg)
+
+### Bag and cash on delivery
+
+**Empty bag**
+
+![Empty bag](docs/screenshots/guide/empty-bag.jpg)
+
+**Quick cart dock**
+
+![Quick cart dock](docs/screenshots/guide/dock.jpg)
+
+**Guest bag**
+
+![Guest bag](docs/screenshots/guide/bag.jpg)
+
+**Delivery address**
+
+![Delivery address](docs/screenshots/guide/checkout.jpg)
+
+**Order confirmation**
+
+![Order confirmation](docs/screenshots/guide/confirmed.jpg)
+
+### Customer orders
+
+**No orders yet**
+
+![No orders yet](docs/screenshots/guide/empty-orders.jpg)
+
+**Order history**
+
+![Order history](docs/screenshots/guide/orders.jpg)
+
+**Cancelled order**
+
+![Cancelled order](docs/screenshots/guide/cancelled.jpg)
+
+### Store administration
+
+**Administrator menu**
+
+![Administrator menu](docs/screenshots/guide/admin-menu.jpg)
+
+**Products and categories**
+
+![Products and categories](docs/screenshots/guide/admin.jpg)
+
+**Edit a product**
+
+![Edit a product](docs/screenshots/guide/edit.jpg)
+
+**Inventory quantities**
+
+![Inventory quantities](docs/screenshots/guide/inventory.jpg)
+
+**Order fulfillment**
+
+![Order fulfillment](docs/screenshots/guide/fulfillment.jpg)
+
+**Filter by status**
+
+![Filter by status](docs/screenshots/guide/processing.jpg)
+
+### Mobile storefront
+
+**Home**
+
+![Home](docs/screenshots/guide/phone.jpg)
+
+**Category menu**
+
+![Category menu](docs/screenshots/guide/mobile-menu.jpg)
+
+**Quick view**
+
+![Quick view](docs/screenshots/guide/mobile-details.jpg)
+
+**Bag**
+
+![Bag](docs/screenshots/guide/mobile-bag.jpg)
+
+**Checkout**
+
+![Checkout](docs/screenshots/guide/mobile-checkout.jpg)
+
+## Main Features
+
+**Customers**
+
+- Search, filter and sort products, check availability and view product details.
+- Add items as a guest or sign in to manage a saved cart.
+- Verify an email address, check out with cash on delivery and track orders.
+- Cancel confirmed or processing orders before shipment.
+
+**Administrators**
+
+- Create categories, add or edit products and control product visibility.
+- Update stock quantities, filter orders by status and manage fulfillment.
+
+## Technologies Used
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Motion, Lucide |
+| Backend | Java 17, Spring Boot 4, Spring Cloud Gateway, Spring Security, Maven |
+| Persistence | PostgreSQL 16, Spring Data JPA, Flyway |
+| Messaging and infrastructure | RabbitMQ, Mailpit, Docker Compose |
+
+## Architecture
+
+The [React app](frontend/src) sends API requests through the gateway. Spring Security uses JWTs to enforce customer and administrator permissions.
+
+| Service | Responsibility |
+| --- | --- |
+| [API Gateway](services/api-gateway) | Routes requests and checks access to protected endpoints. |
+| [User](services/user-service) | Registers users, verifies email addresses and issues access tokens. |
+| [Product](services/product-service) | Manages categories, listings, prices and catalog search. |
+| [Inventory](services/inventory-service) | Tracks availability, reserves stock and releases reservations. |
+| [Order](services/order-service) | Manages carts, checkout, order history and status changes. |
+| [Email](services/email-service) | Sends verification and order emails over SMTP. |
+
+## Database & Communication
+
+Each service except the stateless gateway owns a separate PostgreSQL database and applies its own Flyway migrations. Services exchange data through APIs and events instead of querying each other's databases.
+
+- **REST** handles requests that need an immediate response. Product checks availability with Inventory. Order fetches current prices from Product and reserves stock through Inventory at checkout.
+- **RabbitMQ** delivers verification and order events to Email. Inventory consumes cancellation and release events to restore stock.
+
+## How to Run
+
+Install Docker with Compose v2 and Node.js 22 or 24 with npm. Start Docker, then run these commands from the repository root.
+
+```sh
+docker compose --profile app up -d --build
+docker compose --profile app ps
 ```
 
----
+Once the services are healthy, start the storefront.
 
-## Repository Structure & Project Records
-
-```text
-E-Commerce-Platform/
-├── services/
-│   ├── api-gateway/          # Spring Cloud Gateway WebFlux edge router & security
-│   ├── user-service/         # Auth, RS256 JWT + JWKS issuer, email verification tokens
-│   ├── product-service/      # Catalog browsing, admin CRUD, bulk inventory aggregation
-│   ├── inventory-service/    # Pessimistic row-locked reservations & RabbitMQ stock release
-│   ├── order-service/        # Persistent cart, idempotent COD checkout, fulfillment & cancel
-│   └── email-service/        # Async RabbitMQ notification templates & delivery dedup
-├── frontend/                 # React 19 + TypeScript + Motion storefront & Admin UI
-├── docs/
-│   ├── screenshots/          # Storefront & Admin UI screenshots used in this README
-│   ├── evidence/             # Per-milestone verification logs & test reports
-│   ├── SPEC.md               # Business requirements (R-01..R-09) & acceptance criteria
-│   ├── ARCHITECTURE.md       # System design, event contracts, ADRs, and service ownership
-│   ├── tasks.csv             # Machine-checked task & evidence tracking table
-│   ├── QUALITY.md            # Completion and release gate rules
-│   ├── STATUS.md             # Current phase handoff state
-│   └── WORKLOG.md            # Chronological engineering & verification log
-├── tools/
-│   └── check_readiness.py    # Traceability & evidence validator
-├── .agents/skills/
-│   └── kinetic-design/       # Project frontend visual system & token specification
-├── docker-compose.yml        # Isolated PostgreSQL instances, RabbitMQ, Mailpit & app profile
-├── .env.example              # Environment variable template
-└── pom.xml                   # Root Maven multi-module aggregator
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host localhost --strictPort
 ```
+
+Open [localhost:5173](http://localhost:5173). Use this hostname to match the gateway's allowed origins. Open [Mailpit](http://localhost:8025) to verify a new account, then sign in again before checkout.
+
+**First run:** A fresh database has no products or administrator. Registration creates customers. To set up a local store, register and verify a separate account, assign it the `ADMIN` role in the user database and sign in again. Under **Account → Admin**, create a category and product, then set its quantity in **Inventory Stock**.
+
+Stop Vite with Ctrl+C and run `docker compose --profile app down` to stop the backend while retaining local data.
+
+## Configuration
+
+[Docker Compose](docker-compose.yml) provides local defaults. To override them, copy [.env.example](.env.example) to `.env` in the repository root before starting the stack. Keep credentials out of version control.
+
+- **PostgreSQL:** Use `_DB_NAME`, `_DB_USER` and `_DB_PASSWORD` with the service prefix `USER`, `PRODUCT`, `INVENTORY`, `ORDER` or `EMAIL`.
+- **RabbitMQ and SMTP:** Configure `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `MAIL_HOST` and `MAIL_PORT`. The Compose defaults route email to Mailpit.
+- **Frontend:** [Vite](frontend/vite.config.ts) proxies `/api` to the gateway on port 8080. Set `VITE_API_BASE_URL` in `frontend/.env.local` only when using a different API base.

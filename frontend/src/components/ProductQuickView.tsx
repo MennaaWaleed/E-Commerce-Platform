@@ -1,5 +1,6 @@
+import { StockBadge } from './StockBadge';
 import { useRef } from 'react';
-import { Check, Package, Plus, Shield, Star, X } from 'lucide-react';
+import { Check, Package, Plus, Shield, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatPrice, Product } from '../api/catalog';
 
@@ -21,20 +22,6 @@ export function ProductQuickView({
   onOpenAdmin
 }: ProductQuickViewProps) {
   const mediaRef = useRef<HTMLDivElement>(null);
-  const stockClass =
-    product?.availabilityStatus === 'IN_STOCK'
-      ? 'in-stock'
-      : product?.availabilityStatus === 'OUT_OF_STOCK'
-      ? 'out-of-stock'
-      : 'unknown';
-
-  const stockLabel =
-    product?.availabilityStatus === 'IN_STOCK'
-      ? `In Stock · ${product.availableQty ?? 0}`
-      : product?.availabilityStatus === 'OUT_OF_STOCK'
-      ? 'Out of Stock'
-      : 'Stock Syncing';
-
   return (
     <AnimatePresence>
       {product && (
@@ -75,7 +62,7 @@ export function ProductQuickView({
                       <Package size={48} strokeWidth={1.4} />
                     </div>
                   )}
-                  <span className={`stock-badge ${stockClass}`}>{stockLabel}</span>
+                  <StockBadge product={product} />
                 </div>
               </div>
 
@@ -88,16 +75,6 @@ export function ProductQuickView({
                 </h2>
                 <div className="quickview-sub-meta">
                   <span className="quickview-sku">SKU: {product.sku}</span>
-                  <span className="product-meta-row" data-status={stockClass} style={{ margin: 0 }}>
-                    <Star size={12} fill="currentColor" aria-hidden="true" />
-                    <span>
-                      {product.availabilityStatus === 'IN_STOCK'
-                        ? `Ready to ship · ${product.availableQty ?? 0} available`
-                        : product.availabilityStatus === 'OUT_OF_STOCK'
-                        ? 'Currently sold out'
-                        : 'Live stock syncing'}
-                    </span>
-                  </span>
                 </div>
                 <p style={{ margin: '0.25rem 0', fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
                   {product.description || 'Authoritative catalog item synced with live inventory service.'}

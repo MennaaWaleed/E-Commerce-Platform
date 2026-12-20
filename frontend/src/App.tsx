@@ -1,3 +1,4 @@
+import { CollectionPreview } from './components/CollectionPreview';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'motion/react';
@@ -185,7 +186,7 @@ export function App() {
       .then((res) => {
         setProducts(res.items);
         setTotalElements(res.totalElements);
-        setShowcaseProducts((prev) => (prev.length === 0 && !selectedCategory && !debouncedQuery ? res.items : prev));
+        if (!selectedCategory && !debouncedQuery) setShowcaseProducts(res.items);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -339,6 +340,15 @@ export function App() {
     setSort('newest');
   };
 
+  const openCatalog = (category: string | null, query = '') => {
+    setActiveView('storefront');
+    setSelectedCategory(categories.find(c => c.name === category)?.slug ?? category?.toLowerCase() ?? '');
+    setSearchQuery(query);
+    if (!query) setDebouncedQuery('');
+    requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView());
+  };
+  const browseAll = () => openCatalog(null);
+
   const cartCount = token
     ? remoteCart?.totalItems ?? 0
     : guestItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -371,10 +381,11 @@ export function App() {
         activeView={activeView}
         onNavigate={(view) => {
           setActiveView(view);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0 });
         }}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onBrowse={openCatalog}
+        onSearchChange={query => openCatalog(null, query)}
         cartCount={cartCount}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -389,12 +400,8 @@ export function App() {
       <main>
         {activeView === 'storefront' && (
           <>
-            <HeroSection
-              isAdmin={isAdmin}
-              onActionNotice={(target) =>
-                setActiveView(target === 'admin' || isAdmin ? 'admin' : 'orders')
-              }
-            />
+            <HeroSection products={showcaseProducts} onQuickView={setQuickViewProduct} onBrowse={browseAll} />
+            <CollectionPreview products={showcaseProducts} onQuickView={setQuickViewProduct} onBrowse={browseAll} />
 
             <LaunchShowcase products={showcaseProducts.length > 0 ? showcaseProducts : products} />
 

@@ -30,3 +30,13 @@
     - Temporary E2E test user/order/reservation rows cleaned from `user_db`, `email_db`, `order_db`, and `inventory_db`; local dev Admin user (`admin@kinetic.local`, `role=ADMIN`, `email_verified=true`) seeded in `user_db`.
 - Remaining scope:
   - `T-14` (`docker-compose.yml` `--profile app` end-to-end concurrency and failure-compensation matrix).
+
+## 2026-12-19 | T-13 storefront refresh
+
+- Built with npm --prefix frontend run build. Browser checked on 127.0.0.1:5173 with VITE_API_BASE_URL=/api/v1.
+- 1155x765 showed the blank cup, keyboard campaign at EGP 3,850 and three priced tiles. Next selected the headphones and View headphones opened their preview.
+- 375x812 showed the previous slide, navigation controls and stacked tiles with zero document horizontal overflow. The original hardware showcase follows the tiles.
+- No new signed-in checkout or admin run. Reduced motion reviewed in code. T-14 remains separate.
+- Final browser pass after CSS cleanup: Audio selected 2 products, Shop all restored 6 and Studio Audio switched the original showcase content. Final production build passed, CSS bundle 36.64 kB.
+
+- 2026-12-19 | T-13 | Node assertions on stockPresentation passed for 1, 4, 5, 12, sold-out 0, unknown with 3 and null quantity. No low-stock live item was required. Browser verified keyboard quick view without star or counts in light and dark, light persistence on reload and dark toggle at 375x812 with zero horizontal overflow. npm --prefix frontend run build passed.

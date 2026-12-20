@@ -47,10 +47,7 @@ export function CatalogSection({
       <div className="container">
         <div className="catalog-heading-row">
           <div>
-            <h2 className="catalog-title">Featured Products</h2>
-            <p className="catalog-subtitle">
-              Real-time stock synced directly with Inventory Service.
-            </p>
+            <h2 className="catalog-title">All products</h2>
           </div>
         </div>
 

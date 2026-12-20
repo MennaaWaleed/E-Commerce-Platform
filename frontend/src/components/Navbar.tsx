@@ -1,23 +1,18 @@
-import {
-  LogOut,
-  Moon,
-  Package,
-  Search,
-  Shield,
-  ShoppingBag,
-  Sparkles,
-  Sun,
-  User
-} from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, Moon, Search, Sun, User, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useAuth } from '../context/AuthContext';
+import './navbar-editorial.css';
 
 export type ThemeMode = 'light' | 'dark';
 export type AppView = 'storefront' | 'orders' | 'admin';
+const sections = [null, 'Keyboards', 'Audio', 'Workspace'] as const;
+type Panel = 'sections' | 'account' | 'search';
 
 interface NavbarProps {
   activeView: AppView;
   onNavigate: (view: AppView) => void;
+  onBrowse: (category: typeof sections[number]) => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
   cartCount: number;
@@ -29,199 +24,155 @@ interface NavbarProps {
 }
 
 export function Navbar({
-  activeView,
-  onNavigate,
-  searchQuery,
-  onSearchChange,
-  cartCount,
-  theme,
-  onToggleTheme,
-  onOpenCart,
-  onOpenAuth,
-  onResendVerification
+  activeView, onNavigate, onBrowse, searchQuery, onSearchChange, cartCount,
+  theme, onToggleTheme, onOpenCart, onOpenAuth, onResendVerification
 }: NavbarProps) {
   const { user, logout } = useAuth();
-  const isDark = theme === 'dark';
   const isAdmin = user?.role === 'ADMIN';
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const header = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
 
-  const scrollToCatalog = () => {
-    if (activeView !== 'storefront') {
-      onNavigate('storefront');
-      window.setTimeout(() => {
-        document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
-      }, 120);
-      return;
-    }
-    document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => {
+    if (!panel) return;
+    const dismiss = (event: Event) => {
+      if (!header.current?.contains(event.target as Node)) setPanel(null);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+    };
+  }, [panel]);
+
+  function disclosure(name: Panel) {
+    return {
+      'aria-expanded': panel === name,
+      'aria-controls': panel === name ? 'store-' + name : undefined,
+      onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+        trigger.current = event.currentTarget;
+        setPanel(panel === name ? null : name);
+      }
+    };
+  }
+
+  function closePanel() {
+    trigger.current?.focus();
+    setPanel(null);
+  }
+
+  function run(action: () => void) {
+    setPanel(null);
+    action();
+  }
+
+  const links = sections.map(category => (
+    <button key={category ?? 'all'} onClick={() => run(() => onBrowse(category))}>
+      {category ?? 'Shop all'}
+    </button>
+  ));
 
   return (
-    <motion.header
-      className="navbar"
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+    <header
+      ref={header}
+      className="store-bar"
+      onKeyDown={event => {
+        if (panel && event.key === 'Escape') {
+          event.preventDefault();
+          closePanel();
+        }
+      }}
     >
-      <div className="container">
-        <div className="navbar-inner">
-          <a
-            href="#top"
-            className="brand"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigate('storefront');
-            }}
-          >
-            <span className="brand-mark" aria-hidden="true">
-              <Sparkles size={17} />
-            </span>
-            <span>KINETIC</span>
-          </a>
-
-          <div className="nav-links" aria-label="Store sections">
-            <button
-              type="button"
-              className={`nav-link-btn ${activeView === 'storefront' ? 'is-active' : ''}`}
-              onClick={() => onNavigate('storefront')}
-            >
-              Home
+      <button className="store-menu" aria-label="Store sections" {...disclosure('sections')}>
+        {panel === 'sections' ? <X size={21} /> : <Menu size={21} />}
+      </button>
+      {panel === 'sections' && (
+        <nav className="store-dropdown store-mobile" id="store-sections" aria-label="Store sections">
+          {links}
+        </nav>
+      )}
+      <a
+        href="#top"
+        className="store-logo"
+        onClick={event => {
+          event.preventDefault();
+          run(() => onNavigate('storefront'));
+        }}
+      >
+        <svg viewBox="0 0 164 23" role="img" aria-label="KINETIC">
+          <g fill="currentColor" transform="translate(7 1) skewX(-18)">
+            <path d="M0 0h8v8L17 0h8L15 10l8 11h-10L8 13v8H0ZM27 0h8v21h-8ZM37 0h8l9 11V0h7v21h-8L44 10v11h-7ZM63 0h21v5H71v3h12v5H71v3h13v5H63ZM85 0h24v6h-8v15h-8V6h-8ZM110 0h8v21h-8Z" />
+            <path d="M146 9h-8c-.6-2.5-2.2-3.5-5-3.5-3.3 0-5.2 1.9-5.2 5s1.9 5 5.2 5c2.8 0 4.4-1 5-3.5h8c-.6 6.5-5.3 9.5-13.3 9.5-8.6 0-13-3.8-13-11s4.4-11 13-11c8 0 12.7 3 13.3 9.5Z" />
+            <path fill="#ff6500" d="M150 0h7l-3 21h-7Z" />
+          </g>
+        </svg>
+      </a>
+      <nav className="store-sections" aria-label="Store sections">{links}</nav>
+      <div className="store-actions">
+        {activeView === 'storefront' && (
+          <>
+            <button aria-label="Search products" {...disclosure('search')}>
+              {panel === 'search' ? <X size={20} /> : <Search size={19} />}
             </button>
-            <button
-              type="button"
-              className="nav-link-btn"
-              onClick={scrollToCatalog}
-            >
-              Shop
-            </button>
-          </div>
-
-          {activeView === 'storefront' && (
-            <div className="nav-search" role="search">
-              <Search size={16} className="nav-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search gear, audio..."
-                aria-label="Search products"
-              />
-            </div>
-          )}
-
-          <nav className="nav-actions" aria-label="Primary actions">
-            <motion.button
-              type="button"
-              className="btn-theme"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
-              onClick={onToggleTheme}
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              aria-pressed={isDark}
-              title={isDark ? 'Light mode' : 'Dark mode'}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={theme}
-                  initial={{ rotate: -60, scale: 0.6, opacity: 0 }}
-                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
-                  exit={{ rotate: 60, scale: 0.6, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  style={{ display: 'inline-grid', placeItems: 'center' }}
-                >
-                  {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-                </motion.span>
-              </AnimatePresence>
-            </motion.button>
-
-            {!isAdmin && (
-              <button
-                type="button"
-                className={`btn-ghost ${activeView === 'orders' ? 'is-active' : ''}`}
-                onClick={() => onNavigate('orders')}
+            {panel === 'search' && (
+              <form
+                role="search"
+                className="store-dropdown store-search"
+                id="store-search"
+                onSubmit={event => {
+                  event.preventDefault();
+                  onSearchChange(searchQuery);
+                  closePanel();
+                }}
               >
-                <Package size={15} aria-hidden="true" />
-                <span>Orders</span>
-              </button>
+                <input
+                  type="search" autoFocus value={searchQuery}
+                  onChange={event => onSearchChange(event.target.value)}
+                  placeholder="Search products" aria-label="Search products"
+                />
+                <button type="submit">Search</button>
+              </form>
             )}
-
-            {isAdmin && (
-              <button
-                type="button"
-                className={`btn-ghost ${activeView === 'admin' ? 'is-active' : ''}`}
-                onClick={() => onNavigate('admin')}
-              >
-                <Shield size={15} aria-hidden="true" />
-                <span>Admin</span>
-              </button>
-            )}
-
+          </>
+        )}
+        <button
+          type="button"
+          aria-label="Dark mode"
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={() => run(onToggleTheme)}
+        >
+          {theme === 'dark' ? <Sun size={19} aria-hidden="true" /> : <Moon size={19} aria-hidden="true" />}
+        </button>
+        <button className="store-account" aria-label="Account" {...disclosure('account')}>
+          <User aria-hidden="true" size={20} /><span>Account</span>
+        </button>
+        {panel === 'account' && (
+          <div className="store-dropdown" id="store-account">
             {user ? (
-              <div className="user-pill-group">
-                {!user.emailVerified && (
-                  <button
-                    type="button"
-                    className="verify-chip"
-                    onClick={onResendVerification}
-                    title="Resend email verification link"
-                  >
-                    Resend Verify Link
-                  </button>
-                )}
-                <span className="user-chip" title={user.email}>
-                  <User size={14} aria-hidden="true" />
-                  <span>{user.fullName.split(' ')[0]}</span>
-                </span>
-                <button
-                  type="button"
-                  className="btn-theme"
-                  onClick={logout}
-                  aria-label="Sign out"
-                  title="Sign out"
-                >
-                  <LogOut size={15} aria-hidden="true" />
-                </button>
-              </div>
+              <strong>{user.fullName}</strong>
             ) : (
-              <motion.button
-                type="button"
-                className="btn-ghost"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                onClick={() => onOpenAuth('login')}
-              >
-                <User size={16} aria-hidden="true" />
-                <span>Sign in</span>
-              </motion.button>
+              <button onClick={() => run(() => onOpenAuth('login'))}>Sign in</button>
             )}
-
-            {!isAdmin && (
-              <motion.button
-                type="button"
-                className="btn-cart"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={onOpenCart}
-                aria-label={`Shopping cart with ${cartCount} items`}
-              >
-                <ShoppingBag size={16} aria-hidden="true" />
-                <span>Cart</span>
-                <AnimatePresence mode="popLayout">
-                  <motion.span
-                    key={cartCount}
-                    className="cart-badge tabular-nums"
-                    initial={{ scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    exit={{ scale: 0.5, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 22 }}
-                  >
-                    {cartCount}
-                  </motion.span>
-                </AnimatePresence>
-              </motion.button>
+            {user && !user.emailVerified && (
+              <button onClick={() => run(onResendVerification)}>Resend verification link</button>
             )}
-          </nav>
-        </div>
+            <button onClick={() => run(() => onNavigate(isAdmin ? 'admin' : 'orders'))}>
+              {isAdmin ? 'Admin' : 'Orders'}
+            </button>
+            {user && <button onClick={() => run(logout)}>Sign out</button>}
+          </div>
+        )}
+        {!isAdmin && (
+          <button onClick={() => run(onOpenCart)} aria-label={`Shopping cart with ${cartCount} items`}>
+            Bag&nbsp;(<motion.span
+              className="tabular-nums" key={cartCount}
+              initial={{ y: -4, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            >{cartCount}</motion.span>)
+          </button>
+        )}
       </div>
-    </motion.header>
+    </header>
   );
 }
