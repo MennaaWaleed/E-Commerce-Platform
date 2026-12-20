@@ -56,6 +56,10 @@ Account, stock and order scenarios use sample data in isolated browser sessions.
 
 ![Product quick view](docs/screenshots/guide/details.jpg)
 
+**Recently viewed**
+
+![Four recently viewed products with prices and a Clear history button](docs/screenshots/guide/recently-viewed.jpg)
+
 **Low stock**
 
 ![Low stock](docs/screenshots/guide/low-stock.jpg)
@@ -179,6 +183,7 @@ Account, stock and order scenarios use sample data in isolated browser sessions.
 **Customers**
 
 - Search, filter and sort products, check availability and view product details.
+- Reopen the last four products viewed in the current tab or clear the history.
 - Add items as a guest or sign in to manage a saved cart.
 - Verify an email address, check out with cash on delivery and track orders.
 - Cancel confirmed or processing orders before shipment.

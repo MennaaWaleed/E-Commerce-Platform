@@ -23,6 +23,7 @@ import { LaunchShowcase } from './components/LaunchShowcase';
 import { AppView, Navbar, ThemeMode } from './components/Navbar';
 import { OrdersView } from './components/OrdersView';
 import { ProductQuickView } from './components/ProductQuickView';
+import { RecentlyViewed, useRecentViews } from './components/RecentlyViewed';
 import { QuickCartDock } from './components/QuickCartDock';
 import { useAuth } from './context/AuthContext';
 
@@ -57,6 +58,11 @@ export function App() {
 
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const recent = useRecentViews(user?.id ?? 'guest');
+  const openProduct = (product: Product) => {
+    if (!isAdmin) recent.record(product.id);
+    setQuickViewProduct(product);
+  };
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [flights, setFlights] = useState<CartFlight[]>([]);
   const [mergePulse, setMergePulse] = useState(0);
@@ -400,8 +406,8 @@ export function App() {
       <main>
         {activeView === 'storefront' && (
           <>
-            <HeroSection products={showcaseProducts} onQuickView={setQuickViewProduct} onBrowse={browseAll} />
-            <CollectionPreview products={showcaseProducts} onQuickView={setQuickViewProduct} onBrowse={browseAll} />
+            <HeroSection products={showcaseProducts} onQuickView={openProduct} onBrowse={browseAll} />
+            <CollectionPreview products={showcaseProducts} onQuickView={openProduct} onBrowse={browseAll} />
 
             <LaunchShowcase products={showcaseProducts.length > 0 ? showcaseProducts : products} />
 
@@ -420,9 +426,13 @@ export function App() {
               addedProductIds={addedIds}
               isAdmin={isAdmin}
               onAddProduct={handleAddProduct}
-              onQuickView={setQuickViewProduct}
+              onQuickView={openProduct}
               onOpenAdmin={() => setActiveView('admin')}
             />
+            {!isAdmin && recent.ids.length > 0 && (
+              <RecentlyViewed ids={recent.ids} products={products} loading={loading}
+                onOpen={openProduct} onClear={recent.clear} />
+            )}
           </>
         )}
 

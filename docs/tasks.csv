@@ -13,3 +13,4 @@ T-11,R-08,backend-developer,done,Admin order status transitions enforce valid st
 T-12,R-09,backend-developer,done,Email service consumes events with retry + DLQ + eventId deduplication,pass,email-service-phase2.md
 T-13,R-03,frontend-developer,done,Responsive React storefront with low stock badges and saved theme plus existing campaign showcase and Admin UI with reduced motion support,pass,frontend-full-ui.md
 T-14,R-06,qa-engineer,blocked,End-to-end concurrency and failure-compensation matrix passes against Docker stack,fail,r01-checkout.md
+T-15,R-03,frontend-developer,done,Recent views show four distinct products per tab and account with reopen and clear actions,pass,recently-viewed.md

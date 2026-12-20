@@ -30,6 +30,7 @@ E-Commerce-Platform/
 ## Request flow, data ownership and failure recovery
 1. **Gateway & Trust Boundary:** All client requests enter through `api-gateway` (`/api/v1/**`). Backend services are isolated inside the Docker network and verify JWT (plus user `emailVerified` claim at checkout).
 2. **Catalog Read (`R-03`):** `product-service` serves catalog pages and fetches stock availability via bulk REST (`POST /internal/inventory/availability`) with graceful degradation if `inventory-service` is unavailable.
+   - 2026-12-20 [Implemented] F02 / T-15. App records Quick View opens through `useRecentViews` in `frontend/src/components/RecentlyViewed.tsx`. Tab session storage holds up to four product IDs per customer or guest. The component uses current catalog results and resolves missing IDs via the existing product detail API. No server-side browsing history.
 3. **Checkout Flow (`R-06`):**
    - Client sends `POST /api/v1/orders/checkout` with `Idempotency-Key`.
    - `order-service` checks `idempotency_records (user_id, idempotency_key, operation)`.
